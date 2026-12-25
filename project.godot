@@ -31,6 +31,14 @@ gdscript/warnings/unsafe_method_access=1
 window/size/viewport_width=1600
 window/size/viewport_height=900
 
+[editor]
+
+; Import on one thread. With the default threaded import, Godot 4.5.1 crashed (exit 139) in 2 of 6 first
+; headless imports of fresh clones when its editor documentation cache already existed (Godot had run
+; on the machine before), and in 14 of 42 such imports across five RONIN projects; on one thread none
+; of 120 crashed, at most about half a second slower (VERIFICATION.md, "Wave 2 fixes").
+import/use_multiple_threads=false
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/ronin_worldkit/plugin.cfg")

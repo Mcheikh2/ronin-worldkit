@@ -99,3 +99,30 @@ a window capture for the editor, a terminal capture for command output). Each on
 Open an issue with the bug template. Include the Godot version, the operating system, the params (attach
 the `.tres` or list the values you changed) and the seed: with those, anyone can regenerate your world
 exactly.
+
+## Inside the RONIN Labs workspace
+
+On the RONIN Labs build machine, Godot runs through the workspace's isolation helper,
+`tools/godot-iso.sh` in `ronin-apps`, instead of plain `godot`:
+
+```sh
+source "<ronin-apps>/tools/env.sh"     # sets $GODOT_ISO, $GODOT and $RONIN_ROOT
+bash "$GODOT_ISO" --headless --path . --import
+bash "$GODOT_ISO" --headless --path . -s res://tests/run_tests.gd
+```
+
+The helper takes the same arguments as `godot`. It keeps Godot's editor settings, editor caches and
+`user://` data in `.godot-home/` inside the project (ignored by git), so runs never touch the
+machine's own Godot settings and projects do not share caches. Everyone else uses the plain `godot`
+commands above.
+
+`tests/import_trials.sh` measures the first-import crash described in `VERIFICATION.md` ("Wave 2
+fixes"). For each run it clones this repository afresh, gives Godot an empty home of its own (or a
+copy of a used one, with `--seed-home=DIR`), imports, and reports crashes and incomplete imports:
+
+```sh
+GODOT=godot bash tests/import_trials.sh 6 my-check            # as committed
+GODOT=godot bash tests/import_trials.sh 6 threaded --threads=on
+```
+
+Its clones go to `.wave2/import-trials/` (ignored by git and by Godot).
