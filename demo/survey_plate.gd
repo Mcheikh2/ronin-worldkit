@@ -499,4 +499,20 @@ func _tour(cap: Node) -> void:
 	_on_generate_pressed()
 	await generated
 	await cap.shot("07-relief-seed7-1024")
+	_select_view(MapPlate.View.TEMPERATURE)
+	await cap.shot("13-temperature-seed7-1024")
+	_select_view(MapPlate.View.SITES)
+	if not world.settlements.is_empty():
+		_hover_cell(world.settlements[0].cell)
+	await cap.shot("14-sites-hover-seed7-1024")
 	cap.finish()
+
+
+## Moves the pointer over a cell through the input pipeline (the path a real mouse takes), so the status
+## line shows that cell's readout.
+func _hover_cell(i: int) -> void:
+	var local: Vector2 = plate.map_rect.position + world.cell_center(i) * (plate.map_rect.size / Vector2(world.width, world.height))
+	var ev := InputEventMouseMotion.new()
+	ev.position = plate.get_global_transform_with_canvas() * local
+	ev.global_position = ev.position
+	Input.parse_input_event(ev)

@@ -58,6 +58,9 @@ func _initialize() -> void:
 
 	# Point queries: any cell by index, or a smooth sample of a float layer at a position in cells.
 	var i: int = world.settlements[0].cell if not world.settlements.is_empty() else world.index(world.width / 2, world.height / 2)
-	print("\nAt cell %d: %s, %.0f m, %.1f °C, %.0f mm/yr" % [i, world.biome_at(i).display_name, world.elevation[i],
-		world.temperature[i], world.precipitation[i]])
+	var where: String = ("%s (cell %d)" % [world.settlements[0].name, i]) if not world.settlements.is_empty() else "cell %d" % i
+	print("\nAt %s: %s, %.1f m above sea level, %.1f °C, %.0f mm/yr" % [where, world.biome_at(i).display_name,
+		world.elevation[i], world.temperature[i], world.precipitation[i]])
+	var centre := Vector2(world.width, world.height) * 0.5
+	print("Map centre, bilinear sample: %.0f m, %.1f °C" % [world.sample(world.elevation, centre), world.sample(world.temperature, centre)])
 	quit(0)

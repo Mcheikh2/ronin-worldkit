@@ -100,6 +100,27 @@ func test_bakers_produce_images() -> void:
 	check_eq(rain.get_size(), Vector2i(w.width, w.height), "layer image at grid size")
 
 
+func test_float_bakers_keep_values() -> void:
+	var w: WorldKitData = Fixtures.world_default()
+	var t: Image = WorldKitBaker.float_layer_image(w, w.temperature)
+	check(t.get_format() == Image.FORMAT_RF and t.get_size() == Vector2i(w.width, w.height), "float layer image is RF at grid size")
+	check_near(t.get_pixel(31, 40).r, w.temperature[40 * w.width + 31], 1.0e-4, "float layer image holds the layer values")
+	var lo: float = -1000.0
+	var hi: float = 3000.0
+	var nrm: Image = WorldKitBaker.height_image_normalized(w, lo, hi)
+	check_eq(nrm.get_format(), Image.FORMAT_RF, "normalised height image is RF")
+	var worst: float = 0.0
+	var outside: int = 0
+	for k in 300:
+		var i: int = (k * 6007) % w.cell_count()
+		var v: float = nrm.get_pixel(i % w.width, i / w.width).r
+		if v < 0.0 or v > 1.0:
+			outside += 1
+		worst = maxf(worst, absf(v - clampf((w.elevation[i] - lo) / (hi - lo), 0.0, 1.0)))
+	check_eq(outside, 0, "normalised heights outside 0..1")
+	check(worst < 1.0e-5, "normalised height maps min_m to 0 and max_m to 1 (worst error %s)" % str(worst))
+
+
 func test_tilemap_painter() -> void:
 	var w: WorldKitData = Fixtures.world_default()
 	var table: WorldKitBiomeTable = w.biome_table

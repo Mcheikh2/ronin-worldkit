@@ -82,7 +82,9 @@ func test_seed_derivation_is_stable() -> void:
 
 func test_params_survive_a_tres_round_trip() -> void:
 	var p: WorldKitParams = Fixtures.params_default()
-	var path: String = "user://worldkit_test_params.tres"
+	# Inside the project (tests/out/ is git-ignored), so the test itself writes nothing outside the repository.
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/out"))
+	var path: String = "res://tests/out/worldkit_test_params.tres"
 	check_eq(ResourceSaver.save(p, path), OK, "save params")
 	var loaded: WorldKitParams = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as WorldKitParams
 	check(loaded != null, "load params")

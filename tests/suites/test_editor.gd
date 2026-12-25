@@ -29,6 +29,12 @@ func test_preview_panel_generates_a_small_copy_on_a_thread() -> void:
 	check(text.begins_with(w.name) and text.contains("160 x 120 preview"), "summary names the world and its size: " + text)
 	var direct: WorldKitData = WorldKitGenerator.new().generate(p.duplicate_for_size(160))
 	check_eq(w.world_hash, direct.world_hash, "the threaded preview equals a direct run of the same small params")
+	# The Biomes check box: setting button_pressed emits `toggled`, as a click does.
+	var toggle: CheckBox = panel.get("_biomes") as CheckBox
+	if check(toggle != null, "the panel has a Biomes toggle"):
+		toggle.button_pressed = true
+		var shown: Image = (panel.preview_texture() as ImageTexture).get_image()
+		check(shown.get_data() == WorldKitBaker.relief_image(w, true).get_data(), "the Biomes toggle shows the biome-coloured relief")
 	panel.free()
 
 

@@ -1,0 +1,43 @@
+# Headless test run on Linux.
+#
+# STATUS: written but NEVER RUN. The repository has no remote and no CI service yet, so this file has not
+# been executed anywhere; the download URL and the steps follow the Godot release layout but are untested.
+#
+# The golden world hashes in tests/golden_hashes.json were made on Windows x86-64. If
+# test_golden_hashes_across_processes fails here while the other tests pass, the generator gives different
+# worlds on Linux: that would be the first evidence about cross-platform identity (see docs/DECISIONS.md, D15).
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.5.1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          ./godot --version
+
+      - name: Import the project (registers class_name scripts)
+        run: ./godot --headless --path . --import
+
+      - name: Run the tests (exit code = number of failed tests)
+        run: ./godot --headless --path . -s res://tests/run_tests.gd
+
+      - name: Keep the test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: tests/last-run.txt

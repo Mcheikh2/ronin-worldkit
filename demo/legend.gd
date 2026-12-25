@@ -406,11 +406,12 @@ func _histogram(y: float, h: float, w: WorldKitData) -> void:
 			break
 	var top: float = maxf(most * 1.12, 1.0e-6)
 	var plot := Rect2(0.0, y + 4.0, WIDTH, h)
+	var grid := PackedVector2Array()  # (share, y) of each gridline
 	var g_v: float = step
 	while g_v <= most + 1.0e-6:
 		var gy: float = plot.end.y - plot.size.y * g_v / top
 		draw_line(Vector2(0, gy), Vector2(WIDTH, gy), Color(Carto.RULE, 0.9), 1.0)
-		draw_string(_small, Vector2(1.0, gy - 2.0), "%d %%" % int(round(g_v * 100.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Carto.INK_SOFT)
+		grid.append(Vector2(g_v, gy))
 		g_v += step
 	var bins: int = shares.size()
 	var bw: float = WIDTH / float(bins)
@@ -419,6 +420,12 @@ func _histogram(y: float, h: float, w: WorldKitData) -> void:
 		if bh <= 0.0:
 			continue
 		draw_rect(Rect2(float(k) * bw + 0.5, plot.end.y - bh, bw - 1.0, bh), g.sample((float(k) + 0.5) / float(bins)))
+	# Gridline labels go on top of the bars with a paper halo, so a tall first bin cannot hide them.
+	for gl in grid:
+		var label: String = "%d %%" % int(round(gl.x * 100.0))
+		var at := Vector2(1.0, gl.y - 2.0)
+		draw_string_outline(_small, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 4, Carto.PAPER)
+		draw_string(_small, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Carto.INK_SOFT)
 	draw_line(Vector2(0, plot.end.y), Vector2(WIDTH, plot.end.y), Carto.INK, 1.0)
 	for v: float in sc["ticks"]:
 		var t: float = _unit_x(v, lo, hi, log_scale)

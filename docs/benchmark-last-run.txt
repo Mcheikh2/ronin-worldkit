@@ -1,33 +1,33 @@
-Ronin WorldKit benchmark | 2026-12-25T08:20:40
+Ronin WorldKit benchmark | 2026-12-25T09:10:18
 Godot 4.5.1-stable (official) | Windows | CPU: AMD Ryzen 9 7900X 12-Core Processor (24 logical cores) | debug build: true
 seed 7, default params (map 2400 km wide), 3 runs per size, single thread
 
-  256 x 256 run 1: 1031 ms stages, 1046 ms wall, hash 934d9c830cdca69b
-  256 x 256 run 2: 1041 ms stages, 1058 ms wall, hash 934d9c830cdca69b
-  256 x 256 run 3: 1124 ms stages, 1141 ms wall, hash 934d9c830cdca69b
+  256 x 256 run 1: 1044 ms stages, 1061 ms wall, hash 934d9c830cdca69b
+  256 x 256 run 2: 1030 ms stages, 1045 ms wall, hash 934d9c830cdca69b
+  256 x 256 run 3: 1024 ms stages, 1039 ms wall, hash 934d9c830cdca69b
   256 x 256: 1 distinct world hash(es) over 3 runs; layers 5.4 MB; { "name": "Buheiseth", "seed": 7, "size": (256, 256), "cell_km": 9.375, "land_fraction": 0.42274475097656, "lakes": 56, "closed_lakes": 8, "rivers": 237, "settlements": 36, "roads": 46, "deposits": 149, "hash": "934d9c830cdca69bee8bd8e1bca32a1acf3f7c85d8449f84a77c608c15dc3fa4" }
-  512 x 512 run 1: 4443 ms stages, 4515 ms wall, hash e81672de322730a7
-  512 x 512 run 2: 4429 ms stages, 4503 ms wall, hash e81672de322730a7
-  512 x 512 run 3: 4635 ms stages, 4705 ms wall, hash e81672de322730a7
+  512 x 512 run 1: 4179 ms stages, 4237 ms wall, hash e81672de322730a7
+  512 x 512 run 2: 4249 ms stages, 4309 ms wall, hash e81672de322730a7
+  512 x 512 run 3: 4229 ms stages, 4289 ms wall, hash e81672de322730a7
   512 x 512: 1 distinct world hash(es) over 3 runs; layers 21.7 MB; { "name": "Buheiseth", "seed": 7, "size": (512, 512), "cell_km": 4.6875, "land_fraction": 0.42288970947266, "lakes": 76, "closed_lakes": 11, "rivers": 257, "settlements": 36, "roads": 43, "deposits": 180, "hash": "e81672de322730a70e2e9bd41237ccd1d02bcbe15deeb888b541f4ac5dbcab5f" }
-  1024 x 1024 run 1: 17487 ms stages, 17728 ms wall, hash 89bbed536f203508
-  1024 x 1024 run 2: 17287 ms stages, 17525 ms wall, hash 89bbed536f203508
-  1024 x 1024 run 3: 17579 ms stages, 17815 ms wall, hash 89bbed536f203508
+  1024 x 1024 run 1: 17287 ms stages, 17519 ms wall, hash 89bbed536f203508
+  1024 x 1024 run 2: 16718 ms stages, 16948 ms wall, hash 89bbed536f203508
+  1024 x 1024 run 3: 17239 ms stages, 17496 ms wall, hash 89bbed536f203508
   1024 x 1024: 1 distinct world hash(es) over 3 runs; layers 86.7 MB; { "name": "Buheiseth", "seed": 7, "size": (1024, 1024), "cell_km": 2.34375, "land_fraction": 0.42274188995361, "lakes": 89, "closed_lakes": 16, "rivers": 289, "settlements": 36, "roads": 44, "deposits": 219, "hash": "89bbed536f203508da4604a9edd766da8e08115f9a6135533d7e36162c119116" }
 
 Minimum of 3 runs (ms):
 | size | cells | heightmap | erosion | climate | hydrology | biomes | resources | settlements | roads | stages total | wall |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 256 | 65536 | 168 | 413 | 103 | 87 | 10 | 78 | 150 | 14 | 1031 | 1046 |
-| 512 | 262144 | 666 | 1736 | 422 | 338 | 37 | 342 | 588 | 49 | 4429 | 4503 |
-| 1024 | 1048576 | 2617 | 6948 | 1672 | 1408 | 144 | 1356 | 2407 | 230 | 17287 | 17525 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 256 | 65536 | 168 | 414 | 104 | 87 | 10 | 78 | 146 | 15 | 1024 | 1039 |
+| 512 | 262144 | 681 | 1632 | 413 | 336 | 39 | 310 | 580 | 48 | 4179 | 4237 |
+| 1024 | 1048576 | 2579 | 6834 | 1729 | 1336 | 146 | 1224 | 2429 | 222 | 16718 | 16948 |
 
 Median of 3 runs (ms):
 | size | cells | heightmap | erosion | climate | hydrology | biomes | resources | settlements | roads | stages total | wall |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 256 | 65536 | 168 | 417 | 105 | 88 | 11 | 80 | 153 | 14 | 1041 | 1058 |
-| 512 | 262144 | 788 | 1841 | 450 | 340 | 37 | 380 | 627 | 54 | 4443 | 4515 |
-| 1024 | 1048576 | 2783 | 7240 | 1790 | 1423 | 145 | 1360 | 2435 | 241 | 17487 | 17728 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 256 | 65536 | 168 | 417 | 106 | 88 | 11 | 78 | 146 | 15 | 1030 | 1045 |
+| 512 | 262144 | 713 | 1653 | 419 | 338 | 39 | 315 | 589 | 50 | 4229 | 4289 |
+| 1024 | 1048576 | 2624 | 7016 | 1792 | 1361 | 146 | 1248 | 2479 | 227 | 17239 | 17496 |
 
 Process peak static memory: 205 MB
 Land/sea agreement 256 vs 512: 99.53 %; land share 0.423 vs 0.423; lakes 56 vs 76; rivers 237 vs 257

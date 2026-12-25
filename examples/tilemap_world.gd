@@ -5,17 +5,23 @@ extends Node2D
 ##
 ## Ground: one flat-colour tile per biome (WorldKitTilePainter.make_swatch_tileset). Overlay: rivers and
 ## roads through paint_custom with a picker, so any tileset of your own can be mapped the same way.
-## Settlements become Label nodes. Arrow keys pan, mouse wheel zooms.
+## Settlements become pins (a dot and a Label) that keep their screen size at every zoom.
+## Arrow keys pan, mouse wheel zooms.
 
 const PRESET: String = "res://examples/presets/island_realm.tres"
 const CELLS: int = 192
 const TILE: int = 8
+const INK := Color("2a2620")
+const PAPER := Color("f2ece0")
 
 var world: WorldKitData
 var _camera := Camera2D.new()
+var _pins: Array[Node2D] = []
+var _fit_zoom: float = 1.0
 
 
 func _ready() -> void:
+	RenderingServer.set_default_clear_color(PAPER)
 	var params: WorldKitParams = (load(PRESET) as WorldKitParams).duplicate_for_size(CELLS)
 	world = WorldKitGenerator.new().generate(params)
 	get_window().title = "WorldKit TileMapLayer example - %s (seed %d)" % [world.name, params.world_seed]
@@ -31,24 +37,39 @@ func _ready() -> void:
 	WorldKitTilePainter.paint_custom(world, overlay, _pick_overlay)
 
 	for s in world.settlements:
+		var pin := Node2D.new()
+		pin.position = s.position * TILE
+		var dot := ColorRect.new()
+		dot.color = INK
+		dot.size = Vector2(4, 4) if s.rank == WorldKitData.Rank.VILLAGE else Vector2(7, 7)
+		dot.position = -dot.size * 0.5
+		pin.add_child(dot)
 		var label := Label.new()
 		label.text = s.name
-		label.add_theme_font_size_override("font_size", 14 if s.rank == WorldKitData.Rank.CITY else 10)
-		label.add_theme_color_override("font_color", Color("2a2620"))
-		label.add_theme_color_override("font_outline_color", Color("f2ece0"))
+		label.add_theme_font_size_override("font_size", 15 if s.rank == WorldKitData.Rank.CITY else 12)
+		label.add_theme_color_override("font_color", INK)
+		label.add_theme_color_override("font_outline_color", PAPER)
 		label.add_theme_constant_override("outline_size", 4)
-		label.position = s.position * TILE + Vector2(5, -8)
-		add_child(label)
-		var dot := ColorRect.new()
-		dot.color = Color("2a2620")
-		dot.size = Vector2(4, 4) if s.rank == WorldKitData.Rank.VILLAGE else Vector2(6, 6)
-		dot.position = s.position * TILE - dot.size * 0.5
-		add_child(dot)
+		label.position = Vector2(6, -11)
+		pin.add_child(label)
+		add_child(pin)
+		_pins.append(pin)
 
 	add_child(_camera)
 	_camera.position = Vector2(world.width, world.height) * TILE * 0.5
-	var fit: float = minf(get_viewport_rect().size.x / float(world.width * TILE), get_viewport_rect().size.y / float(world.height * TILE))
-	_camera.zoom = Vector2.ONE * fit * 0.95
+	var view: Vector2 = get_viewport_rect().size
+	_fit_zoom = 0.92 * minf(view.x / float(world.width * TILE), view.y / float(world.height * TILE))
+	_set_zoom(_fit_zoom)
+
+	var hud := CanvasLayer.new()
+	var caption := Label.new()
+	caption.text = "%s, seed %d\n%d x %d cells as %d px tiles\nGround: one tile per biome\nOverlay: rivers (blue), roads (red)\n\nArrow keys pan, wheel zooms" % [
+		world.name, params.world_seed, world.width, world.height, TILE]
+	caption.position = Vector2(24, 24)
+	caption.add_theme_font_size_override("font_size", 14)
+	caption.add_theme_color_override("font_color", INK)
+	hud.add_child(caption)
+	add_child(hud)
 
 
 ## Rivers (source 0, tile 0) and roads (tile 1); everything else stays empty (source -1).
@@ -75,13 +96,21 @@ func _overlay_tileset() -> TileSet:
 	return ts
 
 
+## Zooms the camera and counter-scales the pins so names stay readable at any zoom.
+func _set_zoom(z: float) -> void:
+	z = clampf(z, _fit_zoom * 0.5, 8.0)
+	_camera.zoom = Vector2(z, z)
+	for pin in _pins:
+		pin.scale = Vector2.ONE / z
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_camera.zoom *= 1.15
+			_set_zoom(_camera.zoom.x * 1.15)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_camera.zoom /= 1.15
+			_set_zoom(_camera.zoom.x / 1.15)
 
 
 func _process(delta: float) -> void:
