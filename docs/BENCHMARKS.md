@@ -98,3 +98,4 @@ repeated and include whatever else the machine was doing.
 | Editor inspector preview (screenshot 08) | 160 x 160 copy of the temperate continent preset | 443 ms |
 | `examples/minimal_generate.gd --preset=island_realm` (screenshot 12) | 384 x 384 island; stage times heightmap 374, erosion 857, climate 231, hydrology 178, biomes 18, resources 164, settlements 305, roads 27 ms | about 2.2 s of stages |
 | Test suite (screenshot 09) | 64 tests in 11 suites | 9.7 s |
+| Test suite after the review fixes (`tests/last-run.txt`, screenshot review-tests-termshot, 2026-12-25) | 68 tests in 11 suites | 10.0 s |

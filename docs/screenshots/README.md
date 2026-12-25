@@ -24,11 +24,28 @@ Files 01 to 07, 13 and 14 come from one run of the demo's scripted tour (`_tour(
 | `02-biomes.png` | Biomes view of the same world: biome table with share of land (biomes under 0.5 % folded into one line) and the land cells plotted in climate space over the biome classes. |
 | `03-rainfall.png` | Rainfall view: logarithmic scale 10 to 4000 mm, wet windward west and dry lee interior, the method note and the histogram of land cells. |
 | `04-resources.png` | Resources view: soil fertility tint, deposit symbols with counts (ore 51, gold 36, stone 21, salt 12, fish 60), fertility histogram. |
-| `05-tilemap-layer.png` | Tiles view: the world painted into a `TileMapLayer` with `WorldKitTilePainter` and the swatch TileSet (one tile per cell, cell grid visible), vector layers on top. |
+| `05-tilemap-layer.png` | Tiles view: the world painted into a `TileMapLayer` with `WorldKitTilePainter` and the swatch TileSet, vector layers on top. The demo paints one tile per 4 x 4 block of cells at 512 x 512 (`step` = width / 128, so 128 x 128 tiles), which is why the tile grid is visible. (Caption corrected by the review of 2026-12-25; it said "one tile per cell".) |
 | `06-archipelago-seed2026.png` | Seed 2026, archipelago shape, 512 x 512: island road networks that stop at the sea (4.3 s). |
 | `07-relief-seed7-1024.png` | Seed 7 again at 1024 x 1024: the same coastlines as 01 at twice the resolution, more lakes (89) and rivers (289); settlements and names differ from 01 (a known limitation). Hash `89bbed536f20`, 16.6 s. |
 | `13-temperature-seed7-1024.png` | Temperature view of the 1024 world: diverging ramp centred on 0 °C, lapse-rate note, histogram of land cells. |
 | `14-sites-hover-seed7-1024.png` | Sites view (settlement site score) with the settled cells as ticks under the histogram. The tour moves the pointer over the top-ranked settlement through `Input.parse_input_event`, so the status line at the bottom shows the hovered cell's readout (latitude, biome, elevation, temperature, rainfall, river discharge). |
+
+## Independent review: demo input tour (RoninCapture, kind: godot)
+
+Captured by the reviewer on 2026-12-25 (same machine and renderer) with `tests/demo_input_tour.tscn`,
+which drives the demo with real key and mouse events through `Input.parse_input_event` and checks each
+result (25 PASS, 0 FAIL, exit 0 on this run). Its Export PNG click writes to `output/tour/` (ignored by
+git).
+
+```sh
+"$GODOT" --path . --resolution 1600x900 res://tests/demo_input_tour.tscn -- --ronin-shots="$RONIN_ROOT_WIN\godot-addons\ronin-worldkit\docs\screenshots"
+```
+
+| File | What it shows |
+|---|---|
+| `review-input-sliders-relief.png` | Seed 7, 512 x 512, after the five sliders were dragged with the mouse (Land 0.55, Mountains 1.20, Erosion passes 8, Rainfall 0.70, Settlements 20) and G was pressed: 55.1 % land, 20 settlements, hash `b7b3df9996c4`. The city at the left edge (between Siaju and Yialgrum) sits on the outermost cells and is cut by the frame; see VERIFICATION.md. |
+| `review-input-sites-no-roads.png` | The same world after a click on the Sites view button and on the Roads check box: site score view, roads hidden, the check box under the pointer. |
+| `review-input-new-seed-biomes.png` | After N (seed 196650 from the global RNG, which the tour seeds) and key 2: the Biomes view of the new world (hash `c8e5c2b11e1f`) with the closed salt lake Tragry and its stippled dry bed. A headless check of the same params found 0 river cells on the world's 2,439 dry-bed cells. |
 
 ## Editor (winshot, kind: native-window)
 
@@ -69,4 +86,5 @@ Each shows the real output of the command printed in its header, with the exit c
 |---|---|
 | `09-tests-termshot.png` (64 passed, 0 failed, 0 skipped in 9.7 s) | `node "$RONIN_ROOT/tools/termshot.mjs" --out docs/screenshots/09-tests-termshot.png --cwd . --title "ronin-worldkit tests" --max-lines 80 -- '"$GODOT" --headless --path . -s res://tests/run_tests.gd'` |
 | `10-benchmark-termshot.png` (the run in `docs/benchmark-last-run.txt`) | `node "$RONIN_ROOT/tools/termshot.mjs" --out docs/screenshots/10-benchmark-termshot.png --cwd . --title "ronin-worldkit benchmark" --width 1300 --max-lines 80 -- '"$GODOT" --headless --path . -s res://tests/benchmark.gd -- --sizes=256,512,1024 --repeats=3 --seed=7'` |
+| `review-tests-termshot.png` (independent review, after its fixes: 68 passed, 0 failed, 0 skipped in 10.0 s; the WARNING block comes from the null-entry biome test and the three ERROR blocks are the errors `test_invalid_params_are_refused` provokes on purpose) | `node "$RONIN_ROOT/tools/termshot.mjs" --out docs/screenshots/review-tests-termshot.png --cwd . --title "ronin-worldkit tests (independent review)" --width 1300 --max-lines 100 -- '"$GODOT" --headless --path . -s res://tests/run_tests.gd'` |
 | `12-minimal-generate-termshot.png` (the island preset generated and queried) | `node "$RONIN_ROOT/tools/termshot.mjs" --out docs/screenshots/12-minimal-generate-termshot.png --cwd . --title "ronin-worldkit example: minimal_generate" --max-lines 70 -- '"$GODOT" --headless --path . -s res://examples/minimal_generate.gd -- --preset=res://examples/presets/island_realm.tres'` |

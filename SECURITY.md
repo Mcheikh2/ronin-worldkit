@@ -18,7 +18,10 @@ Two things are worth knowing:
 * **A `.tres` file can contain or reference scripts, and loading it can run them.** This is true of every
   Godot resource, not something WorldKit adds. Only load `WorldKitParams` files you trust. A params file can
   also ask for a very large grid: `width` and `height` are limited to 2048 by the inspector range, not when
-  a file is loaded, and the generator does not clamp them. Large grids cost memory and time.
+  a file is loaded. The generator refuses params that `WorldKitParams.validate()` rejects (a side below 1,
+  more than 16,777,216 cells, a map width that is not above 0 km, more than 65,535 settlements): it pushes
+  one error and returns null. Within that limit a grid can still be far larger than you need, and large
+  grids cost memory and time (a 4096 x 4096 grid is accepted but has never been run).
 * **Generation time grows with the grid.** A 1024 x 1024 world takes about 17 s and 87 MB of layers on a
   desktop CPU (see [docs/BENCHMARKS.md](docs/BENCHMARKS.md)). If players can choose sizes in your game,
   clamp them, and generate on a worker thread so the game stays responsive.

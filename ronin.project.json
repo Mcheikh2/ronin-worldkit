@@ -12,30 +12,29 @@
   "license": "MIT",
   "roles": ["Procedural generation engineer", "Technical artist", "Simulation engineer"],
   "status": "alpha",
-  "status_note": "All nine required features are implemented and exercised: 64 headless tests (64 passed, 0 failed, 0 skipped on 2026-12-25), a benchmark at 256/512/1024 and 14 captures. Everything ran on Windows 11 only. Not yet used in a game, not run on Linux or macOS, and no exported build was made (no export templates on this machine).",
+  "status_note": "All nine required features are implemented and exercised: 68 headless tests (68 passed, 0 failed, 0 skipped on 2026-12-25), a windowed input check of the demo (25 checks, real key and mouse events), a benchmark at 256/512/1024 and 18 captures. Independently reviewed on 2026-12-25 (VERIFICATION.md): verified with issues; the review fixed rivers drawn on salt flats, a biome table shared between worlds, invalid sizes that produced broken worlds and null biome entries that crashed the bakers. Everything ran on Windows 11 only. Not yet used in a game, not run on Linux or macOS, and no exported build was made (no export templates on this machine).",
   "working": [
     "Heightmaps: fBm with domain warp, continents / island / archipelago shapes, sea level from the requested land fraction, shelf and slope bathymetry, signed coast distance (heightmap suite, 7 tests; captures 01, 06, 07)",
     "Terrain erosion: thermal talus relaxation, implicit stream-power incision, infill of pits too small to be lakes (erosion suite, 4 tests)",
     "Climate: temperature from latitude and lapse rate, zonal and fixed winds, orographic rain and rain shadows, PET and moisture index (climate suite, 5 tests; captures 03, 13)",
-    "Rivers and lakes: Priority-Flood drainage of every land cell, lakes at spill level, closed salt lakes from a water balance, discharge in m3/s, Strahler order, named river polylines (hydrology suite, 10 tests)",
-    "Biomes: Whittaker-style table as an editable Resource, exact lookup equal to a brute-force rule scan, custom tables, validation (biomes suite, 4 tests; capture 02)",
+    "Rivers and lakes: Priority-Flood drainage of every land cell, lakes at spill level, closed salt lakes from a water balance with no river drawn across their dry beds, discharge in m3/s, Strahler order, named river polylines (hydrology suite, 11 tests)",
+    "Biomes: Whittaker-style table as an editable Resource, exact lookup equal to a brute-force rule scan, custom tables, validation, null entries dropped from the world copy (biomes suite, 5 tests; capture 02)",
     "Resource distribution: ore, gold, stone, timber, fish and salt layers, soil fertility, spaced deposits (resources suite, 6 tests; capture 04)",
     "Settlements: site score, spaced best-first placement on dry land, city/town/village ranks, populations, unique names, land masses (settlements suite, 6 tests; captures 01, 14)",
     "Roads: one connected network per land mass, continuous dry paths, detour shortcuts, can be switched off (roads suite, 4 tests)",
-    "Deterministic seeds: same params give the same SHA-256 world hash across runs and processes (golden hashes), negative and 64-bit seeds, late-stage params leave earlier stage hashes unchanged, .tres round trip (determinism suite, 8 tests); 1 distinct hash per size over 3 benchmark runs; the demo's threaded worlds have the same hashes as the headless benchmark",
-    "Godot integration: WorldKitParams resource and four .tres presets, generate_from_elevation and elevation_from_image, stop_after, bakers to Image/ImageTexture (float, normalised and 8-bit layers), TileMapLayer painter and swatch TileSet, generation on a worker Thread (integration suite, 8 tests; examples bake_layers and heightmap_import run)",
+    "Deterministic seeds: same params give the same SHA-256 world hash across runs and processes (golden hashes), negative and 64-bit seeds, late-stage params leave earlier stage hashes unchanged, .tres round trip (determinism suite, 8 tests); 1 distinct hash per size over 3 benchmark runs, reproduced by the review; the demo's threaded worlds have the same hashes as the headless benchmark; seed derivation constants reproduced by an independent re-implementation",
+    "Godot integration: WorldKitParams resource and four .tres presets, generate_from_elevation and elevation_from_image, stop_after, bakers to Image/ImageTexture (float, normalised and 8-bit layers), TileMapLayer painter and swatch TileSet, generation on a worker Thread, worlds own copies of their params and biome table, invalid params refused with one error (integration suite, 10 tests; examples bake_layers and heightmap_import run)",
     "Editor inspector preview: threaded 160-cell preview equal to a direct run, Biomes toggle, empty-state message (editor suite, 2 tests); shown in the real editor inspector with the plugin enabled (capture 08)",
-    "Demo survey plate: all seven views (relief, biomes, rainfall, temperature, sites, resources, tiles), seed / shape / grid size controls and Generate driven by the capture tour, hover readout through a real mouse-motion event (captures 01-07, 13, 14)",
+    "Demo survey plate: all seven views, seed / shape / grid size controls and Generate driven by the capture tour, hover readout through a real mouse-motion event (captures 01-07, 13, 14, whose map plates the review reproduced pixel for pixel); keys 1-7, G and N, the five sliders dragged with the mouse, a view button, a layer check box, Export PNG and GENERATE driven by real input events in tests/demo_input_tour.tscn (25 checks, windowed; review captures)",
     "Examples: minimal_generate (capture 12), bake_layers (8 files written), heightmap_import (PNG written and inspected), tilemap_world.tscn (capture 11), make_presets (4 presets saved)"
   ],
   "missing": [],
   "untested": [
-    "Demo Export PNG button (writes to user://exports); not pressed by any test or capture",
-    "Demo keyboard shortcuts (G, N, 1-7) and the five parameter sliders: the capture tour calls the same handlers for seed, shape, grid size and views, but no key or slider was driven",
     "Editor preview: automatic refresh 0.6 s after an inspector edit (needs the editor's frame loop; the refresh itself is tested)",
     "Linux CI workflow (.github/workflows/ci.yml): written, never run",
     "Running on Linux, macOS, Android, iOS or Web",
-    "Exported (release) builds"
+    "Exported (release) builds",
+    "Grids above 1024 x 1024 (validate() accepts up to 4096 x 4096 cells)"
   ],
   "known_limitations": [
     "Speed: single-threaded GDScript; 4.2 s for 512 x 512 and 16.9 s for 1024 x 1024 (wall, minimum of 3 runs) on an AMD Ryzen 9 7900X in the debug editor binary; release-export speed not measured",
@@ -44,15 +43,17 @@
     "Flat bounded map: no wrap-around, no sphere, no plate tectonics; latitude is linear by row; climate is a mean year without seasons",
     "Roads never cross water: no ferries or sea routes; bridges only on river cells",
     "No chunked or infinite generation (hydrology needs the whole map)",
-    "width and height are limited to 2048 by the inspector range only; the generator does not clamp values loaded from a file",
+    "Grid limit: at most 2^24 cells (4096 x 4096) and 65,535 settlements, because indices are packed into sort keys; WorldKitParams.validate() reports violations and the generator returns null after one error; the inspector caps width and height at 2048",
     "EditorInspectorPlugin cannot be instantiated outside the editor, so the inspector hook is covered by a capture, not by a test",
-    "Generated names are random syllables from a per-seed sound set; some read oddly"
+    "Generated names are random syllables from a per-seed sound set; some read oddly",
+    "Settlements may sit on the outermost cells of the map; the demo then draws a city symbol cut by the plate frame",
+    "The demo input check (tests/demo_input_tour.tscn) needs a window, so CI cannot run it"
   ],
   "dependencies": [
     "Godot 4.5.x (no other runtime dependencies)",
     "Demo only: bundled OFL-1.1 fonts (EB Garamond, IBM Plex Sans Condensed, IBM Plex Mono)"
   ],
-  "install": "Copy addons/ronin_worldkit into your Godot 4.5 project's addons/ folder; optionally enable 'Ronin WorldKit' in Project Settings > Plugins for the inspector preview; if the editor was closed, run godot --headless --path . --import once.",
+  "install": "Copy addons/ronin_worldkit into your Godot 4.5 project's addons/ folder; optionally enable 'Ronin WorldKit' in Project Settings > Plugins for the inspector preview; if the editor was closed, run godot --headless --path . --import once. To try this repository: clone it, then run \"$GODOT\" --headless --path . --import once before the tests or the demo.",
   "launch": "\"$GODOT\" --path . (from the repository root: opens the demo survey plate)",
   "test_command": "\"$GODOT\" --headless --path . -s res://tests/run_tests.gd",
   "build": {
@@ -64,7 +65,7 @@
   },
   "tests": {
     "ran": true,
-    "passed": 64,
+    "passed": 68,
     "failed": 0,
     "skipped": 0,
     "command": "\"$GODOT\" --headless --path . -s res://tests/run_tests.gd",
@@ -76,7 +77,7 @@
     { "file": "docs/screenshots/02-biomes.png", "caption": "Biomes view: share of land per biome and the land cells in climate space", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
     { "file": "docs/screenshots/03-rainfall.png", "caption": "Rainfall view: log scale 10-4000 mm, wet windward coast and dry lee interior, histogram of land cells", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
     { "file": "docs/screenshots/04-resources.png", "caption": "Resources view: soil fertility and deposits by kind (ore, gold, stone, salt, fish)", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
-    { "file": "docs/screenshots/05-tilemap-layer.png", "caption": "Tiles view: the world painted into a TileMapLayer with WorldKitTilePainter", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
+    { "file": "docs/screenshots/05-tilemap-layer.png", "caption": "Tiles view: the world painted into a TileMapLayer with WorldKitTilePainter, one tile per 4 x 4 cells at 512 x 512 (128 x 128 tiles)", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
     { "file": "docs/screenshots/06-archipelago-seed2026.png", "caption": "Seed 2026 as an archipelago, 512 x 512: road networks stop at the sea", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
     { "file": "docs/screenshots/07-relief-seed7-1024.png", "caption": "Seed 7 at 1024 x 1024 (16.6 s): the same coasts as 01, more lakes and rivers, different settlement sites", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
     { "file": "docs/screenshots/08-editor-inspector-preview.png", "caption": "Godot editor inspector with the WorldKitParams preview panel for the temperate_continent preset (crop of a window capture)", "kind": "native-window", "command": "Start-Process Godot_v4.5.1-stable_win64.exe --path <repo> --editor --resolution 1600x900 -- --worldkit-inspect=res://examples/presets/temperate_continent.tres; winshot.ps1 -ProcessId <pid> -Out <scratch>/editor1.png -WaitSeconds 20; \"$GODOT\" --headless --path . -s res://tools/crop_png.gd -- --in=<scratch>/editor1.png --out=docs/screenshots/08-editor-inspector-preview.png --rect=2282,76,278,820" },
@@ -85,7 +86,11 @@
     { "file": "docs/screenshots/11-tilemap-example-window.png", "caption": "examples/tilemap_world.tscn in its window: biome tiles, river and road tiles, settlement pins", "kind": "native-window", "command": "Start-Process Godot_v4.5.1-stable_win64.exe --path <repo> --resolution 1600x900 res://examples/tilemap_world.tscn; winshot.ps1 -ProcessId <pid> -Out <scratch>/tilemap2.png -WaitSeconds 20; Stop-Process -Id <pid>; copied unchanged to docs/screenshots/11-tilemap-example-window.png" },
     { "file": "docs/screenshots/12-minimal-generate-termshot.png", "caption": "examples/minimal_generate.gd for the island preset: stage times, largest settlements, longest rivers, biome shares, point queries", "kind": "terminal", "command": "node \"$RONIN_ROOT/tools/termshot.mjs\" --out docs/screenshots/12-minimal-generate-termshot.png --cwd . --title \"ronin-worldkit example: minimal_generate\" --max-lines 70 -- '\"$GODOT\" --headless --path . -s res://examples/minimal_generate.gd -- --preset=res://examples/presets/island_realm.tres'" },
     { "file": "docs/screenshots/13-temperature-seed7-1024.png", "caption": "Temperature view of the 1024 world: diverging ramp centred on 0 degrees C, histogram of land cells", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
-    { "file": "docs/screenshots/14-sites-hover-seed7-1024.png", "caption": "Sites view with the hover readout of the top settlement's cell (pointer moved by a mouse-motion event)", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" }
+    { "file": "docs/screenshots/14-sites-hover-seed7-1024.png", "caption": "Sites view with the hover readout of the top settlement's cell (pointer moved by a mouse-motion event)", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
+    { "file": "docs/screenshots/review-input-sliders-relief.png", "caption": "Independent review: seed 7 after the five sliders were dragged with the mouse (land 0.55, mountains 1.20, erosion 8, rainfall 0.70, settlements 20) and G was pressed", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 res://tests/demo_input_tour.tscn -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
+    { "file": "docs/screenshots/review-input-sites-no-roads.png", "caption": "Independent review: the same world after clicks on the Sites view button and the Roads check box", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 res://tests/demo_input_tour.tscn -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
+    { "file": "docs/screenshots/review-input-new-seed-biomes.png", "caption": "Independent review: after N (seed 196650) and key 2, the Biomes view with the salt lake Tragry and its dry bed", "kind": "godot", "command": "\"$GODOT\" --path . --resolution 1600x900 res://tests/demo_input_tour.tscn -- --ronin-shots=\"$RONIN_ROOT_WIN/godot-addons/ronin-worldkit/docs/screenshots\"" },
+    { "file": "docs/screenshots/review-tests-termshot.png", "caption": "Independent review: test run after the review fixes, 68 passed, 0 failed, 0 skipped in 10.0 s", "kind": "terminal", "command": "node \"$RONIN_ROOT/tools/termshot.mjs\" --out docs/screenshots/review-tests-termshot.png --cwd . --title \"ronin-worldkit tests (independent review)\" --width 1300 --max-lines 100 -- '\"$GODOT\" --headless --path . -s res://tests/run_tests.gd'" }
   ],
   "performance": [
     { "metric": "Full generation, 256 x 256 (65,536 cells), default params, seed 7", "value": "1,039 ms wall (minimum of 3; median 1,045 ms)", "method": "tests/benchmark.gd --sizes=256,512,1024 --repeats=3 --seed=7; Godot 4.5.1 debug editor binary headless; AMD Ryzen 9 7900X; one thread; output in docs/benchmark-last-run.txt", "date": "2026-12-25" },
@@ -98,7 +103,10 @@
     { "metric": "Repeatability", "value": "1 distinct world hash over 3 runs at each size", "method": "SHA-256 world hashes printed by the benchmark run", "date": "2026-12-25" },
     { "metric": "Layout agreement across resolutions", "value": "land/sea agree on 99.53 % (256 vs 512) and 99.76 % (256 vs 1024) of cells", "method": "each 256 cell against the majority of the cells it covers in the larger grid, same benchmark run", "date": "2026-12-25" },
     { "metric": "Editor preview, 160 x 160", "value": "443 ms", "method": "read once from the preview panel's own summary in the editor (screenshot 08); not repeated", "date": "2026-12-25" },
-    { "metric": "Test suite", "value": "64 tests in 9.7 s", "method": "tests/run_tests.gd, summary line of tests/last-run.txt", "date": "2026-12-25" }
+    { "metric": "Test suite", "value": "68 tests in 10.0 s (64 tests in 9.7 s before the review)", "method": "tests/run_tests.gd, summary line of tests/last-run.txt", "date": "2026-12-25" },
+    { "metric": "Full generation, reproduced by the independent review", "value": "256: 1,058 ms; 512: 4,147 ms; 1024: 16,731 ms wall (minimum of 3; medians 1,083 / 4,165 / 16,754 ms); same hashes as the builder's run", "method": "tests/benchmark.gd --sizes=256,512,1024 --repeats=3 --seed=7 in a fresh clone of commit 0847099, same machine (shared with other builds), debug editor binary headless", "date": "2026-12-25" },
+    { "metric": "Cost of the review fixes", "value": "seed 7 at 256: 1,035 ms before, 1,042 ms after; at 512: 4,043 ms before, 4,062 ms after (one run each); no measurable change", "method": "a reviewer probe run on the original code and on the fixed code in one session", "date": "2026-12-25" },
+    { "metric": "Demo input check", "value": "25 checks in 26 s wall, including four 512 x 512 generations on the worker thread", "method": "tests/demo_input_tour.tscn, windowed, 1600 x 900, wall time of the process", "date": "2026-12-25" }
   ],
   "blockers": [],
   "next_milestones": [
@@ -106,9 +114,24 @@
     "Measure a release export once export templates are available",
     "Settlement sites that stay put across resolutions",
     "Faster erosion and routing (erosion is about 40 % of the time)",
-    "Tests for the demo's Export PNG button, keys and sliders",
+    "Run the demo input check in CI (needs a virtual display) and assert the hover readout",
     "Regions or provinces with an adjacency graph (what ronin-empires builds by hand)"
   ],
-  "review": { "verdict": "not reviewed", "by": "", "date": "", "open_issues": [] },
+  "review": {
+    "verdict": "verified-with-issues",
+    "by": "verify agent, wave 1",
+    "date": "2026-12-25",
+    "open_issues": [
+      "medium: cross-platform determinism unverified; golden hashes made and checked on Windows x86-64 only, and the Linux CI workflow has never run",
+      "low: editor preview auto-refresh 0.6 s after an inspector edit untested; the EditorInspectorPlugin hook is covered by one capture only",
+      "low: tests/demo_input_tour.tscn needs a window, so CI does not run it; nothing asserts the hover readout text",
+      "low: settlements can sit on the outermost cells; the demo then draws a city symbol cut by the plate frame (review-input-sliders-relief.png); a fix changes worlds",
+      "low: Priority-Flood bucket quantisation (65,536 buckets, about 0.06 m each for 4,200 m of relief, popped last-in first-out) can over-fill a depression by up to one bucket width; found by reading the code, not measured",
+      "low: no release export made and its speed not measured (no export templates); all timings are from the debug editor binary",
+      "low: _name_features packs a river index into 20 bits (more than 1,048,575 rivers would collide); unreachable at the sizes run, not documented",
+      "low: the world name is not part of the world hash, so a naming change would not be caught by the golden hashes",
+      "low: grids above 1024 x 1024 have never been run although validate() accepts up to 4096 x 4096"
+    ]
+  },
   "updated": "2026-12-25"
 }

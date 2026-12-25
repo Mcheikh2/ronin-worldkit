@@ -13,7 +13,9 @@ Plans, not promises. Each item names the problem it answers; the order is the in
   256 preview show the towns of the 1024 bake.
 * **Faster erosion and routing.** Erosion is about 40 % of the time. Candidates: fewer routing passes per
   iteration, and per-row work on `WorkerThreadPool` where the result cannot depend on scheduling.
-* **Tests for the demo's Export PNG button and hover readout**, which exist but are not exercised yet.
+* **Run the demo's input check in CI** (`tests/demo_input_tour.tscn` covers the keys, sliders, buttons and
+  Export PNG but needs a window), and add a check of the hover readout, which screenshot 14 shows but no
+  test asserts.
 
 ## 0.3: more of a world
 

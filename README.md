@@ -14,9 +14,10 @@ scores, roads) plus feature lists (lakes, rivers, settlements, roads, deposits).
 give a byte-identical world, checked by SHA-256 hashes per stage. It bakes to `Image` and `ImageTexture`,
 paints `TileMapLayer`s, previews live in the inspector, and runs on a worker thread.
 
-**Status: alpha (0.1.0).** All features below are implemented and exercised by 64 headless tests and by the
-captures in `docs/screenshots/`, on Windows only. It has not been used in a shipped game yet, has not been run
-on Linux or macOS, and the API may still change before 1.0.
+**Status: alpha (0.1.0).** All features below are implemented and exercised by 68 headless tests, a windowed
+input tour of the demo and the captures in `docs/screenshots/`, on Windows only. It has not been used in a
+shipped game yet, has not been run on Linux or macOS, and the API may still change before 1.0. An independent
+review reproduced the tests, examples and benchmark on 2026-12-25: see [VERIFICATION.md](VERIFICATION.md).
 
 ## What it generates
 
@@ -104,10 +105,13 @@ WorldKitTilePainter.paint_biomes(world, ground)
 
 ## Launch the demo and the examples
 
-The repository root is a Godot project whose main scene is the demo:
+The repository root is a Godot project whose main scene is the demo. On a fresh clone, import it once first:
+the scripts use `class_name`s that Godot registers only when it imports the project, and without that step
+every script fails with `Could not find type "WorldKitParams"`.
 
 ```sh
-godot --path .                # the survey plate: G generates, N picks a new seed, 1 to 7 switch views
+godot --headless --path . --import    # once per clone
+godot --path .                        # the survey plate: G generates, N picks a new seed, 1 to 7 switch views
 ```
 
 Change the seed, grid size (256, 512, 1024), shape and the sliders, then press Generate; hover the map to
@@ -143,14 +147,24 @@ Resources, Settlements and Roads; all are listed with their defaults and units i
 ## Tests and benchmarks
 
 ```sh
+godot --headless --path . --import                              # once per clone (see above)
 godot --headless --path . -s res://tests/run_tests.gd          # exit code = number of failures
 godot --headless --path . -s res://tests/benchmark.gd -- --sizes=256,512,1024 --repeats=3 --seed=7
 ```
 
-Last run, 2026-12-25 on Windows 11: **64 passed, 0 failed, 0 skipped** ([tests/last-run.txt](tests/last-run.txt)).
+Last run, 2026-12-25 on Windows 11: **68 passed, 0 failed, 0 skipped** ([tests/last-run.txt](tests/last-run.txt)).
 The tests check determinism (golden hashes written by a separate process), drainage, the lake water balance,
-rain shadows, the biome lookup against a brute-force scan, settlement spacing, road connectivity, the bakers,
-the TileMapLayer painter, threaded generation and the preview panel.
+rain shadows, no rivers on dry lake beds, the biome lookup against a brute-force scan, null entries in a biome
+table, settlement spacing, road connectivity, the bakers, the TileMapLayer painter, threaded generation, the
+preview panel, that a world owns copies of its params and biome table, and that invalid params are refused.
+
+The demo's keys, sliders and buttons have their own check, which needs a window (it is not part of the
+headless suite or CI). It sends real key and mouse events, prints 25 PASS or FAIL lines and exits with the
+number of failures; the exported PNG goes to `output/tour/`:
+
+```sh
+godot --path . --resolution 1600x900 res://tests/demo_input_tour.tscn
+```
 
 Benchmark, minimum of 3 runs, Godot 4.5.1 debug editor binary run headless, AMD Ryzen 9 7900X, one thread
 (full method and per-stage numbers in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
@@ -181,9 +195,14 @@ Benchmark, minimum of 3 runs, Godot 4.5.1 debug editor binary run headless, AMD 
 * **Roads stay on their land mass.** No ferries or sea routes; bridges only where a road crosses a river cell.
 * **Determinism is verified on one platform.** Golden hashes were made on Windows x86-64; identity on other
   operating systems and CPUs is designed for but untested.
-* **Not covered by tests:** the editor inspector plugin itself (Godot cannot instantiate editor classes
-  outside the editor; it was checked by hand in screenshot 08) and the demo's Export PNG button.
-* **Input sizes are not clamped.** `width` and `height` are limited to 2048 in the inspector only.
+* **Not covered by tests:** the editor inspector plugin itself and its 0.6 s auto-refresh (Godot cannot
+  instantiate editor classes outside the editor; the preview was checked by hand in screenshot 08).
+* **Size limits.** A grid may have at most 16,777,216 cells (4096 x 4096) and at most 65,535 settlements,
+  because cell and settlement indices are packed into sort keys. `WorldKitParams.validate()` lists what is
+  wrong, and the generator refuses invalid params with one error and returns null. The inspector caps
+  `width` and `height` at 2048; grids above 1024 x 1024 have not been run.
+* **Settlements can sit on the outermost cells** of the map; the demo then draws a city symbol cut by the
+  frame (see [VERIFICATION.md](VERIFICATION.md)).
 * **Names** are random syllables from a per-seed sound set; some read oddly.
 * **No chunked or infinite generation**: hydrology needs the whole map.
 

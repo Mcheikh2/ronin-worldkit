@@ -60,15 +60,22 @@ physical extent is `map_width_km`, so a small preview and a large bake describe 
 | | `road_slope_cost`, `road_river_cost` | 30, 8 | routing penalties |
 
 Methods: `cell_km() -> float`, `duplicate_for_size(new_width: int) -> WorldKitParams` (same extent and
-aspect, another resolution), `resolved_biome_table() -> WorldKitBiomeTable`.
+aspect, another resolution; the copy owns its own biome table), `resolved_biome_table() -> WorldKitBiomeTable`,
+`validate() -> PackedStringArray` (empty when the params can be generated; otherwise one line per problem:
+a side below 1, more than `MAX_CELLS` cells, `map_width_km` not above 0, more than `MAX_SETTLEMENTS`
+settlements).
+
+Constants: `MAX_CELLS = 16777216` (2^24, for example 4096 x 4096: cell indices are packed into 24 bits of
+the sort keys) and `MAX_SETTLEMENTS = 65535` (settlement indices are packed into 16 bits by the roads stage).
+The inspector caps `width` and `height` at 2048; grids above 1024 x 1024 have not been run.
 
 ## WorldKitGenerator (RefCounted)
 
 | Member | |
 |---|---|
-| `generate(params) -> WorldKitData` | runs every stage. Touches no scene tree and no global random state, so it may run on a worker `Thread` |
-| `generate_from_elevation(params, elevation: PackedFloat32Array, uplift := PackedFloat32Array()) -> WorldKitData` | your own terrain (metres, `width * height` values); the noise stage is skipped, erosion and every later stage run. `uplift` (0..1) marks mountain belts for the resource stage |
-| `static elevation_from_image(image: Image, params, min_m: float, max_m: float) -> PackedFloat32Array` | grayscale image to metres, resized to the params' grid |
+| `generate(params) -> WorldKitData` | runs every stage. Touches no scene tree and no global random state, so it may run on a worker `Thread`. Returns null after one `push_error` when `params` is null or `params.validate()` reports a problem |
+| `generate_from_elevation(params, elevation: PackedFloat32Array, uplift := PackedFloat32Array()) -> WorldKitData` | your own terrain (metres, `width * height` values); the noise stage is skipped, erosion and every later stage run. `uplift` (0..1) marks mountain belts for the resource stage. Returns null after one `push_error` for invalid params or an array of the wrong size |
+| `static elevation_from_image(image: Image, params, min_m: float, max_m: float) -> PackedFloat32Array` | grayscale image to metres, resized to the params' grid. Returns an empty array after one `push_error` for a null or empty image or invalid params |
 | `signal stage_completed(stage: StringName, msec: float)` | after each stage, on the thread that runs `generate` |
 | `const STAGES` | `heightmap, erosion, climate, hydrology, biomes, resources, settlements, roads` |
 | `stop_after: StringName` | stop after this stage (later layers stay empty) |
@@ -92,7 +99,7 @@ aspect, another resolution), `resolved_biome_table() -> WorldKitBiomeTable`.
 | `filled` | PackedFloat32Array | depression-filled surface (water level over lakes), m | hydrology |
 | `receiver` | PackedInt32Array | downstream cell; -1 for ocean and off-map outlets | hydrology |
 | `drainage_order` | PackedInt32Array | land cells, downstream first (a receiver comes before its donors) | hydrology |
-| `discharge` | PackedFloat32Array | m³/s | hydrology |
+| `discharge` | PackedFloat32Array | m³/s, routed flow on every land cell; cells on a lake or on a closed lake's dry bed carry flow but are never `RIVER` | hydrology |
 | `water` | PackedByteArray | `Water.LAND`, `OCEAN`, `LAKE`, `RIVER` | hydrology |
 | `lake_id` | PackedInt32Array | lake index + 1 on water, -(index + 1) on a dry salt bed, 0 elsewhere | hydrology |
 | `strahler` | PackedByteArray | stream order on river cells | hydrology |

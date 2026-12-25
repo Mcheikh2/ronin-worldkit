@@ -24,11 +24,19 @@ godot --headless --path . -s res://tests/run_tests.gd -- --only=hydrology   # on
 ```
 
 The exit code is the number of failed tests. A full run writes `tests/last-run.txt`; commit it with your
-change so reviewers see the run you saw. Any engine or script error raised while a test runs fails that test.
+change so reviewers see the run you saw. Any engine or script error raised while a test runs fails that test,
+unless the test declared it first with `expect_error("part of the message")` (for tests of error paths);
+a declared error that is never raised fails the test too.
 
 Tests live in `tests/suites/test_<area>.gd`. A test is a method named `test_...` that calls `check()`,
 `check_eq()` or `check_near()` from `tests/framework/test_suite.gd`. Shared worlds are built once in
 `tests/framework/fixtures.gd`; reuse them, a full generation costs time.
+
+If you change the demo, also run its input check. It needs a window, so CI does not run it:
+
+```sh
+godot --path . --resolution 1600x900 res://tests/demo_input_tour.tscn   # exit code = number of failures
+```
 
 ## Determinism rules (please read before changing a stage)
 

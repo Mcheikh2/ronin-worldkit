@@ -133,3 +133,23 @@ the preview panel shows the real editor; it has no effect without the argument.
 outside the editor, so the tests cover the preview panel (a plain `Control`) and not the inspector plugin
 that inserts it. The inspector integration was checked once by hand, in the editor capture
 (`docs/screenshots/08-editor-inspector-preview.png`).
+
+## Review fixes (2026-12-25)
+
+**D24. Worlds own a deep copy of their params, external sub-resources included.** In Godot 4.5,
+`Resource.duplicate(true)` copies sub-resources embedded in the file but shares external ones, such as a
+biome table saved in its own `.tres`. A shared table let an edit to one world change every other world and
+the preview, and the biome stage rebuilt the shared table's lookup arrays from worker threads.
+`WorldKitData.setup()` and `WorldKitParams.duplicate_for_size()` use
+`duplicate_deep(Resource.DEEP_DUPLICATE_ALL)` instead. The copy costs little next to a generation.
+
+**D25. Invalid params are refused, not clamped.** `WorldKitParams.validate()` lists what makes params
+impossible to generate (a side below 1, more cells than the 24-bit index fields of the sort keys can hold,
+a map width that is not above 0 km, more settlements than the roads stage's 16-bit index fields can hold),
+and the generator returns null after one `push_error`. Clamping silently would hand back a world the
+caller did not ask for; an error names the value to fix.
+
+**D26. A closed lake's dry bed is never river.** Flow is still routed across the salt flat on the filled
+surface, so its discharge can pass the river threshold, but drawing that as a channel put rivers on salt
+flats, some of them running uphill on the terrain. River classification now skips dry-bed cells, and a river
+that reaches the flat ends there as `SINK`.

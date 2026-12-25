@@ -110,7 +110,8 @@ The reasons and the alternatives considered are in [docs/DECISIONS.md](docs/DECI
   that are no longer lakes).
 * **Water balance for lakes.** Lake evaporation (area times potential evaporation) is subtracted at the lake
   outlet; a lake whose inflow cannot match its evaporation is closed, shrinks to the area where they balance,
-  and leaves a salt flat.
+  and leaves a salt flat. Flow is still routed across the flat on the filled surface, but its cells are never
+  classed as river: a river that reaches the flat ends there (mouth `SINK`).
 * **Exact biome lookup table.** Rules are axis-aligned boxes in (temperature, precipitation, elevation). All
   rule bounds are collected into three sorted threshold arrays; each interval cell of the product is
   classified once, and a cell is classified with three native `bsearch` calls. This is exact, not binned.
