@@ -7,6 +7,17 @@ always listed under "Changed" with the words "changes worlds".
 
 ## [Unreleased]
 
+### Changed (wave 2, 2026-12-25)
+
+* The demo project imports on one thread (`editor/import/use_multiple_threads=false`): Godot 4.5.1's
+  default threaded import crashed in 2 of 6 first imports of fresh clones once Godot had run on the
+  machine before, and none of 12 crashed on one thread. The addon's files are unchanged.
+
+### Added (wave 2, 2026-12-25)
+
+* `tests/import_trials.sh`, `.gitignore` entries for `.godot-home/` and `.wave2/`, and a CONTRIBUTING
+  section on the workspace's isolation helper.
+
 Fixes from the independent review of 2026-12-25 (see `VERIFICATION.md`).
 
 ### Changed

@@ -11,7 +11,9 @@
 #      documentation cache, to stand for a machine where Godot has run before);
 #   3. with --threads=off (or on), editor/import/use_multiple_threads is set to false (or true) in the
 #      clone's project.godot; --threads=as-is (default) leaves the committed file alone;
-#   4. "$GODOT" --headless --path <clone> --import, with a 300 s timeout.
+#   4. Godot --headless --path <clone> --import, with a 300 s timeout, run with that home: through the
+#      RONIN workspace's isolation helper when $GODOT_ISO is set, otherwise "$GODOT" with APPDATA,
+#      LOCALAPPDATA and the XDG folders pointed into the home (what the helper does).
 # A run counts as a crash when Godot exits with a code other than 0 or prints its crash handler.
 # The import is "complete" when every file named in a dest_files list of the clone's .import files
 # exists and no .tmp file is left in .godot/imported. One line per run and a summary are printed and
@@ -43,6 +45,24 @@ case "$threads" in as-is|off|on) ;; *) echo "--threads must be as-is, off or on"
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 godot="${GODOT:-godot}"
+# Runs Godot with a home of its own (editor settings, caches and user:// go there) and a time limit:
+#   run_godot HOME SECONDS godot-arguments...
+run_godot() {
+	local h="$1" limit="$2"
+	shift 2
+	mkdir -p "$h/appdata" "$h/localappdata" "$h/xdg/config" "$h/xdg/data" "$h/xdg/cache"
+	if [ -n "${GODOT_ISO:-}" ] && [ -f "$GODOT_ISO" ]; then
+		XDG_CONFIG_HOME="$h/xdg/config" XDG_DATA_HOME="$h/xdg/data" XDG_CACHE_HOME="$h/xdg/cache" \
+			RONIN_GODOT_HOME="$h" timeout "$limit" bash "$GODOT_ISO" "$@"
+	elif command -v cygpath > /dev/null 2>&1; then
+		APPDATA="$(cygpath -w "$h/appdata")" LOCALAPPDATA="$(cygpath -w "$h/localappdata")" \
+			XDG_CONFIG_HOME="$h/xdg/config" XDG_DATA_HOME="$h/xdg/data" XDG_CACHE_HOME="$h/xdg/cache" \
+			timeout "$limit" "$godot" "$@"
+	else
+		XDG_CONFIG_HOME="$h/xdg/config" XDG_DATA_HOME="$h/xdg/data" XDG_CACHE_HOME="$h/xdg/cache" \
+			timeout "$limit" "$godot" "$@"
+	fi
+}
 trials="${TRIALS_DIR:-$repo/.wave2/import-trials}"
 out="$trials/$label"
 mkdir -p "$out"
@@ -52,9 +72,10 @@ commit="$(git -C "$repo" rev-parse --short "$rev")"
 {
 	echo "import trials: $label"
 	echo "repository: $(basename "$repo") at $commit; threads=$threads; seed home: ${seed_home:-none}"
-	echo "godot: $("$godot" --version 2>/dev/null | tr -d '\r' | tail -n 1)"
+	echo "godot: $(run_godot "$out/version-home" 60 --version 2>/dev/null | tr -d '\r' | tail -n 1)"
 	echo "started: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 } | tee "$summary"
+rm -rf "$out/version-home"
 
 set_threads() { # project.godot, true|false
 	local f="$1" v="$2"
@@ -80,17 +101,12 @@ for i in $(seq 1 "$runs"); do
 	if [ -n "$seed_home" ]; then
 		cp -r "$seed_home/." "$home/"
 	fi
-	mkdir -p "$home/appdata" "$home/localappdata" "$home/xdg/config" "$home/xdg/data" "$home/xdg/cache"
 	case "$threads" in
 		off) set_threads "$clone/project.godot" false ;;
 		on) set_threads "$clone/project.godot" true ;;
 	esac
-	if command -v cygpath > /dev/null 2>&1; then
-		export APPDATA="$(cygpath -w "$home/appdata")" LOCALAPPDATA="$(cygpath -w "$home/localappdata")"
-	fi
-	export XDG_CONFIG_HOME="$home/xdg/config" XDG_DATA_HOME="$home/xdg/data" XDG_CACHE_HOME="$home/xdg/cache"
 	t0="$(date +%s%N)"
-	(cd "$clone" && timeout 300 "$godot" --headless --path . --import) > "$out/run-$n.log" 2>&1
+	(cd "$clone" && run_godot "$home" 300 --headless --path . --import) > "$out/run-$n.log" 2>&1
 	code=$?
 	t1="$(date +%s%N)"
 	ms=$(( (t1 - t0) / 1000000 ))

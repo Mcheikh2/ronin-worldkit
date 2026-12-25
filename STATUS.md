@@ -30,6 +30,14 @@ been used in a game yet, has not run on Linux or macOS, and no exported build ex
 * The README lacked the import step that a fresh clone needs before anything runs. Screenshot 05's caption
   was wrong. The demo and tests had warnings of the kinds the project turns on.
 
+## Wave 2 fixes (2026-12-25)
+
+* The demo project imports on one thread: Godot 4.5.1's default threaded import crashed in 2 of 6
+  first imports of fresh clones whose Godot home held a copy of a used one, and none of 12 crashed
+  on one thread (`VERIFICATION.md`, "Wave 2 fixes"). The addon's own files are unchanged.
+* A fresh clone of the fix imported (exit 0, 6.8 s) and passed all 68 tests; the demo started
+  headless without errors.
+
 ## Not verified
 
 * Linux, macOS, mobile and Web (the CI workflow is written but has never run).

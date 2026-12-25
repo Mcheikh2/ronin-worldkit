@@ -251,3 +251,92 @@ I opened every PNG.
   process of mine was left behind. My seed check uses node instead.
 * The scratch folders `output/review/`, `output/probe/` and `output/tour/` are mine and are deleted at the
   end of the review.
+
+## Wave 2 fixes (2026-12-25)
+
+Fix agent, wave 2 (roles: Godot engineer, build engineer). Starting commit `904b17c`; the fix is
+commit `b388ae3`, and this record is the commit after it.
+
+### What changed
+
+- `project.godot` (the demo project around the addon): `editor/import/use_multiple_threads=false`, in
+  an `[editor]` section with a comment giving the counts below. A project that uses the addon keeps
+  its own setting; the addon's files are unchanged.
+- `.gitignore`: `.godot-home/` (the workspace's isolation helper keeps Godot's settings, caches and
+  `user://` there) and `/.wave2/` (scratch of the import trials).
+- `tests/import_trials.sh` (new): repeats the first headless import on fresh clones, each with a new
+  Godot home of its own, and reports crashes and incomplete imports. CONTRIBUTING: a section on the
+  isolation helper and the trials script.
+- The manifest's install, launch and test commands used the workspace's `"$GODOT"`; they now read
+  plain `godot`, with the import first, as the README already did.
+
+### The first-import crash, measured
+
+Each run: `git clone` of the repository at `904b17c` into `.wave2/import-trials/<condition>/<NN>/clone`; a
+new Godot home (APPDATA, LOCALAPPDATA and the XDG folders pointed into the run's own folder, so no
+editor settings or caches carry over); the clone's `project.godot` patched for the condition (threaded as committed, or
+`editor/import/use_multiple_threads=false`); then `"$GODOT" --headless --path . --import` with a 300 s limit. "Used home": the new home
+is first filled with a copy of a home after one import (Godot's `editor_settings-4.5.tres`,
+`debug.keystore` and the 3,033,680-byte `editor_doc_cache-4.5.res`), which stands for a machine where
+Godot has run before; the wave-1 reviews tied the crash to that cache. Six runs per condition, run
+by `tests/import_trials.sh` from one batch that took the six projects of this kind in turn, one run of
+each condition at a time (2026-12-25, 12:06 to 12:24 UTC).
+
+| Condition | Runs | Crashed | Import incomplete | Seconds, mean (range) |
+|---|---|---|---|---|
+| threaded (Godot's default, as committed before), empty home | 6 | 0 | 0 | 4.6 (4.4 to 5.2) |
+| one thread, empty home | 6 | 0 | 0 | 4.8 (4.5 to 5.4) |
+| threaded (Godot's default, as committed before), used home | 6 | **2** (exit 139) | 2 | 3.5 (2.9 to 4.1) |
+| one thread, used home | 6 | **0** | 0 | 4.0 (3.8 to 4.5) |
+
+Both crashes came as the import of the assets began (the log's last line: `reimport |
+eb-garamond-latin-400-italic.woff2`, the first of 9 files): no product written, eight `.tmp` files
+left, no `uid_cache.bin`. Across the eight wave-1 projects: Startup Wars and Agent Arena ran 12 imports per condition, the
+other six 6; in the five projects that imported on Godot's default threads, 14 of 42 threaded imports
+with a used home crashed (5, 5, 1, 1 and 2) and none of the 42 with an empty home; none of the 120
+one-thread imports in all eight projects crashed. The one-thread setting cost no measurable time. **The setting is kept.**
+
+### Commands and results
+
+| Command | Result |
+|---|---|
+| `bash tests/import_trials.sh 1 <condition>/<NN> --rev=904b17c [--threads=off] [--seed-home=<used home>]`, 24 runs | the table above |
+| fresh clone of `b388ae3`, empty Godot home: `bash "$GODOT_ISO" --headless --path . --import` | exit 0, 6.8 s, no error lines |
+| the same clone: `bash "$GODOT_ISO" --headless --path . -s res://tests/run_tests.gd` | **68 passed, 0 failed, 0 skipped**, exit 0 |
+| the same clone: `bash "$GODOT_ISO" --headless --path . --quit-after 600` (the demo, headless) | exit 0, no error lines |
+| working copy: `bash "$GODOT_ISO" --headless --path . -s res://tests/run_tests.gd` (writes `tests/last-run.txt`) | **68 passed, 0 failed, 0 skipped in 11.2 s**, exit 0 |
+
+`$GODOT_ISO` is the workspace's isolation helper (see CONTRIBUTING); with plain `godot` these are the
+README's commands. The trials script printed Godot's version with `"$GODOT" --version` before it pointed `APPDATA` and
+`LOCALAPPDATA` at a run's own home; a check with both pointed at empty folders showed that
+`--version` writes nothing there, and the script now runs that call with a home of its own too.
+
+### Release folder
+
+`builds/ronin-worldkit/` held `fonts-src`, the npm packages `@fontsource/eb-garamond` 5.3.1,
+`@fontsource/ibm-plex-mono` 5.3.2 and `@fontsource/ibm-plex-sans-condensed` 5.3.1 that the builder
+downloaded and that section 5 compared the bundled fonts with. They were not built from this source,
+so they were removed; the same versions can be fetched again from npm to repeat that comparison. The
+folder now holds two archives of the final commit: `ronin-worldkit-addon.zip` (the
+`addons/ronin_worldkit/` folder, to unzip into a project's root) and `ronin-worldkit-source.zip` (the
+whole repository), with LICENSE and THIRD_PARTY_NOTICES.md beside them, `SHA256SUMS.txt` and
+`BUILD.txt`. No export: templates are not installed.
+
+### Still open
+
+- The crash is inside Godot 4.5.1 and its cause was not found; one-thread import avoided it in every
+  trial here, which does not prove that it cannot happen. Running the import again remains the
+  fallback, and a game that uses the addon may want the same setting.
+- The open issues of section 9 are unchanged.
+
+### Processes
+
+The import trials ran Godot itself, headless and one at a time, with `APPDATA`, `LOCALAPPDATA` and
+the XDG folders pointed into each run's own folder under `.wave2/import-trials/` (what the isolation
+helper does, with a new home for every run); each batch also printed the version with
+`"$GODOT" --version`, which writes nothing (see above). The trials script now makes every call through
+the helper when `$GODOT_ISO` is set. Every other Godot process of these fixes ran through the
+isolation helper, headless or in a window, one at a time. The batches were background shell jobs that ended by
+themselves; none was left running. One stray call of `python` (the Windows Store stub, which waits for
+input) hung in a background task and was stopped by its task id. No process this agent did not start
+was touched.

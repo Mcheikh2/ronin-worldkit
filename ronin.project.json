@@ -12,7 +12,7 @@
   "license": "MIT",
   "roles": ["Procedural generation engineer", "Technical artist", "Simulation engineer"],
   "status": "alpha",
-  "status_note": "All nine required features are implemented and exercised: 68 headless tests (68 passed, 0 failed, 0 skipped on 2026-12-25), a windowed input check of the demo (25 checks, real key and mouse events), a benchmark at 256/512/1024 and 18 captures. Independently reviewed on 2026-12-25 (VERIFICATION.md): verified with issues; the review fixed rivers drawn on salt flats, a biome table shared between worlds, invalid sizes that produced broken worlds and null biome entries that crashed the bakers. Everything ran on Windows 11 only. Not yet used in a game, not run on Linux or macOS, and no exported build was made (no export templates on this machine).",
+  "status_note": "All nine required features are implemented and exercised: 68 headless tests (68 passed, 0 failed, 0 skipped on 2026-12-25), a windowed input check of the demo (25 checks, real key and mouse events), a benchmark at 256/512/1024 and 18 captures. Independently reviewed on 2026-12-25 (VERIFICATION.md): verified with issues; the review fixed rivers drawn on salt flats, a biome table shared between worlds, invalid sizes that produced broken worlds and null biome entries that crashed the bakers. Everything ran on Windows 11 only. Not yet used in a game, not run on Linux or macOS, and no exported build was made (no export templates on this machine). Wave 2 (2026-12-25): the demo project imports on one thread (Godot's default threaded import crashed in 2 of 6 first imports of fresh clones with a used Godot home, one-thread import in 0 of 12), and a fresh clone imported and passed all 68 tests.",
   "working": [
     "Heightmaps: fBm with domain warp, continents / island / archipelago shapes, sea level from the requested land fraction, shelf and slope bathymetry, signed coast distance (heightmap suite, 7 tests; captures 01, 06, 07)",
     "Terrain erosion: thermal talus relaxation, implicit stream-power incision, infill of pits too small to be lakes (erosion suite, 4 tests)",
@@ -47,20 +47,21 @@
     "EditorInspectorPlugin cannot be instantiated outside the editor, so the inspector hook is covered by a capture, not by a test",
     "Generated names are random syllables from a per-seed sound set; some read oddly",
     "Settlements may sit on the outermost cells of the map; the demo then draws a city symbol cut by the plate frame",
-    "The demo input check (tests/demo_input_tour.tscn) needs a window, so CI cannot run it"
+    "The demo input check (tests/demo_input_tour.tscn) needs a window, so CI cannot run it",
+    "Godot 4.5.1's default threaded import crashed during the first headless import of a fresh clone of this repository in 2 of 6 wave-2 trials when Godot had run on the machine before; the demo project imports on one thread, which crashed in 0 of 12, but the fault inside the engine was not found, so running the import again stays the fallback."
   ],
   "dependencies": [
     "Godot 4.5.x (no other runtime dependencies)",
     "Demo only: bundled OFL-1.1 fonts (EB Garamond, IBM Plex Sans Condensed, IBM Plex Mono)"
   ],
-  "install": "Copy addons/ronin_worldkit into your Godot 4.5 project's addons/ folder; optionally enable 'Ronin WorldKit' in Project Settings > Plugins for the inspector preview; if the editor was closed, run godot --headless --path . --import once. To try this repository: clone it, then run \"$GODOT\" --headless --path . --import once before the tests or the demo.",
-  "launch": "\"$GODOT\" --path . (from the repository root: opens the demo survey plate)",
-  "test_command": "\"$GODOT\" --headless --path . -s res://tests/run_tests.gd",
+  "install": "Copy addons/ronin_worldkit into your Godot 4.5 project's addons/ folder; optionally enable 'Ronin WorldKit' in Project Settings > Plugins for the inspector preview; if the editor was closed, run godot --headless --path . --import once. To try this repository: clone it, then run godot --headless --path . --import once before the tests or the demo.",
+  "launch": "godot --headless --path . --import && godot --path . (from the repository root: opens the demo survey plate)",
+  "test_command": "godot --headless --path . --import && godot --headless --path . -s res://tests/run_tests.gd",
   "build": {
-    "ran": false,
-    "ok": false,
-    "command": "not applicable: a Godot addon has no build step; no export was attempted because Godot export templates are not installed on this machine",
-    "artifact": null,
+    "ran": true,
+    "ok": true,
+    "command": "git archive --format=zip -o ../../builds/ronin-worldkit/ronin-worldkit-addon.zip HEAD addons/ronin_worldkit and git archive --format=zip --prefix=ronin-worldkit/ -o ../../builds/ronin-worldkit/ronin-worldkit-source.zip HEAD (archives of the final commit; an addon has no build step and no export was attempted, as export templates are not installed; see builds/ronin-worldkit/BUILD.txt)",
+    "artifact": "builds/ronin-worldkit/ronin-worldkit-addon.zip (also ronin-worldkit-source.zip)",
     "date": "2026-12-25"
   },
   "tests": {
@@ -68,7 +69,7 @@
     "passed": 68,
     "failed": 0,
     "skipped": 0,
-    "command": "\"$GODOT\" --headless --path . -s res://tests/run_tests.gd",
+    "command": "godot --headless --path . --import && godot --headless --path . -s res://tests/run_tests.gd",
     "log": "tests/last-run.txt",
     "date": "2026-12-25"
   },

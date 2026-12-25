@@ -153,3 +153,24 @@ caller did not ask for; an error names the value to fix.
 surface, so its discharge can pass the river threshold, but drawing that as a channel put rivers on salt
 flats, some of them running uphill on the terrain. River classification now skips dry-bed cells, and a river
 that reaches the flat ends there as `SINK`.
+
+## Wave 2 fixes (2026-12-25)
+
+**D27. The demo project imports on one thread.** Six fresh-clone imports per condition, each with a
+new Godot home: Godot's default threaded import crashed twice (exit 139, at the first font) when the
+home held a copy of a used one, and never on one thread (12 runs). Across the eight wave-1 projects,
+14 of 42 threaded imports with a used home crashed and none of 120 one-thread imports, at no
+measurable cost in time. The setting lives in the repository's `project.godot`, which only the demo
+and the tests use; a game that adds the addon keeps its own settings. The engine's fault was not
+found, so running the import again stays the fallback.
+
+**D28. Users read plain `godot`; contributors on the build machine use the isolation helper.** The
+README and the manifest show plain `godot` commands, the import first; CONTRIBUTING describes the
+workspace's `tools/godot-iso.sh`, which keeps Godot's settings, caches and `user://` in `.godot-home/`
+(ignored by git), and `tests/import_trials.sh`.
+
+**D29. The release folder holds the addon and the source as archives.** No export templates, so no
+export; an addon is used from source anyway. `builds/ronin-worldkit/` has `ronin-worldkit-addon.zip`
+(the `addons/ronin_worldkit/` folder) and `ronin-worldkit-source.zip` (`git archive` of the final
+commit), with LICENSE, THIRD_PARTY_NOTICES.md, `SHA256SUMS.txt` and `BUILD.txt`. The font packages
+that were there (`fonts-src`) were downloads, not builds, and were removed.
