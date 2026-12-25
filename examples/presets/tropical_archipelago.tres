@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WorldKitParams" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/ronin_worldkit/core/worldkit_params.gd" id="1_ufeuy"]
+
+[resource]
+resource_name = "Tropical Archipelago"
+script = ExtResource("1_ufeuy")
+world_seed = 2026
+map_width_km = 1800.0
+shape = 2
+latitude_north_deg = 22.0
+latitude_south_deg = 2.0
+rainfall_scale = 1.15
+settlement_spacing_km = 70.0

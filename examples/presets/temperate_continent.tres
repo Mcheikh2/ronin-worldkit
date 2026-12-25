@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="WorldKitParams" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/ronin_worldkit/core/worldkit_params.gd" id="1_u6g2d"]
+
+[resource]
+resource_name = "Temperate Continent"
+script = ExtResource("1_u6g2d")
+world_seed = 7

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WorldKitParams" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/ronin_worldkit/core/worldkit_params.gd" id="1_oxfxm"]
+
+[resource]
+resource_name = "Island Realm"
+script = ExtResource("1_oxfxm")
+world_seed = 77
+width = 384
+height = 384
+map_width_km = 900.0
+shape = 1
+land_fraction = 0.34
+latitude_north_deg = 52.0
+latitude_south_deg = 44.0
+deposit_spacing_km = 45.0
+settlement_count = 24
+city_count = 2
+town_count = 7
+settlement_spacing_km = 55.0

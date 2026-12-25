@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WorldKitParams" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/ronin_worldkit/core/worldkit_params.gd" id="1_hvsgq"]
+
+[resource]
+resource_name = "Dry Highlands"
+script = ExtResource("1_hvsgq")
+world_seed = 314
+land_fraction = 0.62
+mountain_strength = 1.25
+latitude_north_deg = 40.0
+latitude_south_deg = 22.0
+rainfall_scale = 0.55
+settlement_count = 30

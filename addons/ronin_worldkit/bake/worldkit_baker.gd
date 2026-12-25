@@ -71,20 +71,22 @@ static func hillshade_image(world: WorldKitData, azimuth_deg: float = 315.0, alt
 	return Image.create_from_data(world.width, world.height, false, Image.FORMAT_L8, bytes)
 
 
-## Survey-plate hypsometric tints for land, metres (green lowlands, buff uplands, brown and grey heights).
+## Survey-plate hypsometric tints for land, 0 = sea level, 1 = max_elevation_m: muted sage lowlands, buff
+## uplands, warm grey-brown heights and pale summits.
 static func default_land_ramp() -> Gradient:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.03, 0.08, 0.16, 0.28, 0.42, 0.58, 0.76, 1.0])
-	g.colors = PackedColorArray([Color("a9bf8e"), Color("bccb98"), Color("d3d6a4"), Color("e4dcac"),
-		Color("dcc596"), Color("cda679"), Color("b88b66"), Color("a68b7a"), Color("ece8e2")])
+	g.colors = PackedColorArray([Color("b2bd9a"), Color("bfc6a0"), Color("d0d2aa"), Color("dfd8b3"),
+		Color("d9c8a2"), Color("cbb08e"), Color("b99c80"), Color("a8978a"), Color("e9e6e0")])
 	return g
 
 
-## Bathymetric tints for the sea, 0 = coast, 1 = deepest.
+## Bathymetric tints for the sea, 0 = coast, 1 = ocean_depth_m. Low contrast on purpose: the shelf is only a
+## little paler than the deep water, so coasts read through lines rather than a bright band.
 static func default_sea_ramp() -> Gradient:
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.04, 0.15, 0.4, 1.0])
-	g.colors = PackedColorArray([Color("c9dde3"), Color("b6d0da"), Color("a3c3d1"), Color("8eb2c5"), Color("7699b2")])
+	g.colors = PackedColorArray([Color("d3dfdc"), Color("c9d9d8"), Color("bed0d3"), Color("b0c5cc"), Color("9cb4bf")])
 	return g
 
 

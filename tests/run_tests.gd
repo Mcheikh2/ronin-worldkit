@@ -17,6 +17,7 @@ const SUITES: Array[String] = [
 	"res://tests/suites/test_settlements.gd",
 	"res://tests/suites/test_roads.gd",
 	"res://tests/suites/test_integration.gd",
+	"res://tests/suites/test_editor.gd",
 ]
 
 var _lines: PackedStringArray = []

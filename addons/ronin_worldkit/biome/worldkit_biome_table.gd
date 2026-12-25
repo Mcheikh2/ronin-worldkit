@@ -24,9 +24,9 @@ var _fallback: int = 0
 static func create_default() -> WorldKitBiomeTable:
 	var t := WorldKitBiomeTable.new()
 	var list: Array[WorldKitBiome] = [
-		WorldKitBiome.make(&"deep_ocean", "Deep ocean", WorldKitBiome.Kind.DEEP_OCEAN, Color("6f8ea5")).values(0.0, 0.0, 0.0),
-		WorldKitBiome.make(&"shallow_sea", "Shallow sea", WorldKitBiome.Kind.SHALLOW_SEA, Color("9cb8c8")).values(0.0, 0.0, 0.0),
-		WorldKitBiome.make(&"lake", "Lake", WorldKitBiome.Kind.LAKE, Color("8cb2c6")).values(0.0, 0.0, 0.0),
+		WorldKitBiome.make(&"deep_ocean", "Deep ocean", WorldKitBiome.Kind.DEEP_OCEAN, Color("93abb8")).values(0.0, 0.0, 0.0),
+		WorldKitBiome.make(&"shallow_sea", "Shallow sea", WorldKitBiome.Kind.SHALLOW_SEA, Color("b7cacf")).values(0.0, 0.0, 0.0),
+		WorldKitBiome.make(&"lake", "Lake", WorldKitBiome.Kind.LAKE, Color("a5c3cf")).values(0.0, 0.0, 0.0),
 		WorldKitBiome.make(&"salt_flat", "Salt flat", WorldKitBiome.Kind.SALT_FLAT, Color("e7dfd2")).values(0.0, 0.0, 0.05),
 		WorldKitBiome.make(&"ice", "Ice sheet", WorldKitBiome.Kind.LAND, Color("f1f2ee")).box(-1000.0, -9.0, -1.0, 1.0e9).values(0.0, 0.0, 0.0),
 		WorldKitBiome.make(&"bare_rock", "Bare rock", WorldKitBiome.Kind.LAND, Color("a59d91")).box(-1000.0, 1000.0, -1.0, 1.0e9, 3400.0, 1.0e6).values(0.0, 0.0, 0.05),
