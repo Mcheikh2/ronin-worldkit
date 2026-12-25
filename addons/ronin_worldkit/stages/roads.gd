@@ -13,6 +13,7 @@ extends RefCounted
 ##    already carrying a road cost 1.0, so later roads merge into earlier ones. Ocean and lakes are solid.
 
 
+## Runs the road stage: links settlements of the same land mass, routes the links, writes roads and road_mask.
 static func run(world: WorldKitData) -> void:
 	var p: WorldKitParams = world.params
 	var n: int = world.cell_count()

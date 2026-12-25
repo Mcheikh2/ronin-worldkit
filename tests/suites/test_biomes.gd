@@ -137,3 +137,29 @@ func test_validate_reports_broken_tables() -> void:
 	twice.biomes.append(WorldKitBiome.make(&"sea2", "Sea 2", WorldKitBiome.Kind.DEEP_OCEAN, Color.BLACK))
 	check(not twice.validate().is_empty(), "two biomes of one water kind are reported")
 	check(_custom_table().validate().is_empty(), "the custom table itself is valid")
+
+
+## A null entry in a table (the inspector's "Add Element" makes one) used to pass the biome stage with a
+## warning and then break WorldKitBaker.biome_image with a script error (review of 2026-12-25). The world's
+## own copy of the table drops it; the caller's table keeps it.
+func test_null_entries_are_dropped_from_the_world_copy() -> void:
+	var table: WorldKitBiomeTable = WorldKitBiomeTable.create_default()
+	var real: int = table.biomes.size()
+	table.biomes.insert(0, null)
+	table.biomes.append(null)
+	var p := WorldKitParams.new()
+	p.world_seed = 5
+	p.width = 64
+	p.height = 48
+	p.biome_table = table
+	var gen := WorldKitGenerator.new()
+	gen.stop_after = &"biomes"
+	var w: WorldKitData = gen.generate(p)
+	check_eq(w.biome_table.biomes.size(), real, "the world's table has every real biome and no null entry")
+	check_eq(table.biomes.size(), real + 2, "the caller's table is not changed")
+	var img: Image = WorldKitBaker.biome_image(w)
+	check(img != null and img.get_size() == Vector2i(64, 48), "biome_image works on the world")
+	var layer := TileMapLayer.new()
+	layer.tile_set = WorldKitTilePainter.make_swatch_tileset(w.biome_table, 4)
+	check_eq(WorldKitTilePainter.paint_biomes(w, layer), w.cell_count(), "the TileMapLayer painter paints every cell")
+	layer.free()

@@ -125,15 +125,37 @@ enum WindMode {
 @export_range(0.0, 100.0, 0.5) var road_river_cost: float = 8.0
 
 
+## Largest grid the generator accepts (4096 x 4096): cell indices are packed into 24-bit fields of sort keys.
+const MAX_CELLS: int = 1 << 24
+## Most settlements the generator accepts: settlement indices are packed into 16-bit fields by the roads stage.
+const MAX_SETTLEMENTS: int = 65535
+
+
 ## Size of one cell in kilometres.
 func cell_km() -> float:
 	return map_width_km / float(width)
 
 
-## A copy at another resolution with the same physical extent (for previews).
+## Problems that make these params impossible to generate (empty = valid). The inspector ranges prevent them,
+## but code or a `.tres` file can set any value; `WorldKitGenerator` refuses params that fail this check.
+func validate() -> PackedStringArray:
+	var errors := PackedStringArray()
+	if width < 1 or height < 1:
+		errors.append("width and height must be at least 1 (got %d x %d)" % [width, height])
+	elif width > MAX_CELLS or height > MAX_CELLS or width * height > MAX_CELLS:  # the first two stop overflow
+		errors.append("width * height must be at most %d cells (got %d x %d)" % [MAX_CELLS, width, height])
+	if not (map_width_km > 0.0):
+		errors.append("map_width_km must be positive (got %s)" % str(map_width_km))
+	if settlement_count > MAX_SETTLEMENTS:
+		errors.append("settlement_count must be at most %d (got %d)" % [MAX_SETTLEMENTS, settlement_count])
+	return errors
+
+
+## A copy at another resolution with the same physical extent (for previews). The copy is fully independent:
+## an external biome table (one saved in its own file) is duplicated too.
 func duplicate_for_size(new_width: int) -> WorldKitParams:
-	var p := duplicate(true) as WorldKitParams
-	var aspect: float = float(height) / float(width)
+	var p := duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WorldKitParams
+	var aspect: float = float(height) / float(maxi(width, 1))
 	p.width = maxi(new_width, 16)
 	p.height = maxi(int(round(float(p.width) * aspect)), 16)
 	return p

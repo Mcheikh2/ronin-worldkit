@@ -75,6 +75,10 @@ func refresh() -> void:
 		_pending = true
 		return
 	var p: WorldKitParams = params.duplicate_for_size(PREVIEW_CELLS)
+	var problems: PackedStringArray = p.validate()
+	if not problems.is_empty():
+		_info.text = "Cannot preview: " + "; ".join(problems)
+		return
 	_info.text = "Generating a %d x %d preview..." % [p.width, p.height]
 	_refresh.disabled = true
 	_thread = Thread.new()
@@ -128,12 +132,16 @@ func _process(_delta: float) -> void:
 
 func _apply(result: Dictionary) -> void:
 	_refresh.disabled = false
-	_world = result["world"]
-	var s: Dictionary = _world.summary()
-	_info.text = "%s  ·  %d x %d preview in %d ms  ·  land %d %%  ·  %d rivers, %d lakes, %d settlements, %d roads" % [
-		_world.name, _world.width, _world.height, int(result["ms"]), int(round(float(s["land_fraction"]) * 100.0)),
-		int(s["rivers"]), int(s["lakes"]), int(s["settlements"]), int(s["roads"])]
-	_show()
+	var w: WorldKitData = result["world"]
+	if w == null:
+		_info.text = "The preview could not be generated (see the Output panel)."
+	else:
+		_world = w
+		var s: Dictionary = _world.summary()
+		_info.text = "%s  ·  %d x %d preview in %d ms  ·  land %d %%  ·  %d rivers, %d lakes, %d settlements, %d roads" % [
+			_world.name, _world.width, _world.height, int(result["ms"]), int(round(float(s["land_fraction"]) * 100.0)),
+			int(s["rivers"]), int(s["lakes"]), int(s["settlements"]), int(s["roads"])]
+		_show()
 	if _pending:
 		_pending = false
 		refresh()

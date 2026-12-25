@@ -5,11 +5,17 @@ extends RefCounted
 ## lookup table of a WorldKitBiomeTable (first LAND box containing temperature, precipitation, elevation).
 
 
+## Runs the biome stage: writes world.biome and world.biome_table (the params' table, or the built-in default).
 static func run(world: WorldKitData) -> void:
 	var table: WorldKitBiomeTable = world.params.resolved_biome_table()
 	var errors: PackedStringArray = table.validate()
 	if not errors.is_empty():
 		push_warning("WorldKit biome table: " + "; ".join(errors))
+	# A null entry (the inspector's "Add Element" makes one) is dropped from the world's own copy of the table,
+	# so the bakers, the TileMapLayer painter and later stages never meet one. The caller's table is untouched.
+	for k in range(table.biomes.size() - 1, -1, -1):
+		if table.biomes[k] == null:
+			table.biomes.remove_at(k)
 	table.build_lookup()
 	world.biome_table = table
 	var n: int = world.cell_count()

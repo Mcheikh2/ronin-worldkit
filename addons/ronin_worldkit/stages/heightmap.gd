@@ -21,6 +21,7 @@ const SHELF_WIDTH_KM: float = 60.0
 const SLOPE_WIDTH_KM: float = 150.0
 
 
+## Runs the heightmap stage: writes elevation, uplift, ocean, coast_distance and slope.
 static func run(world: WorldKitData) -> void:
 	var raw: PackedFloat32Array = sample_raw(world)
 	apply_sea_level(world, raw)

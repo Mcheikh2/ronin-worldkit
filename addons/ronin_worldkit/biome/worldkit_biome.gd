@@ -56,6 +56,7 @@ func contains(temp_c: float, precip_mm: float, elevation_m: float) -> bool:
 		and elevation_m >= min_elevation_m and elevation_m < max_elevation_m
 
 
+## A new biome with a key, a display name, a kind and a map colour; finish it with `box()` and `values()`.
 static func make(p_key: StringName, p_name: String, p_kind: Kind, p_color: Color) -> WorldKitBiome:
 	var b := WorldKitBiome.new()
 	b.key = p_key

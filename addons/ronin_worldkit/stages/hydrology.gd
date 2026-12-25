@@ -407,6 +407,10 @@ static func _accumulate(world: WorldKitData) -> void:
 	world.lake_id = lake_id
 
 
+## The water class of every cell. The dry bed of a closed lake (lake_id < 0) is never a river: its cells
+## still route, on the filled surface, toward the spill point that the shrunken lake no longer reaches, so
+## their accumulated discharge is flow in transit to the lake, not a channel. Rivers that reach a salt flat
+## end there (mouth SINK).
 static func _water_layer(world: WorldKitData) -> void:
 	var p: WorldKitParams = world.params
 	var n: int = world.cell_count()
@@ -418,7 +422,7 @@ static func _water_layer(world: WorldKitData) -> void:
 			water[i] = WorldKitData.Water.OCEAN
 		elif world.lake_id[i] > 0:
 			water[i] = WorldKitData.Water.LAKE
-		elif world.discharge[i] >= thr:
+		elif world.lake_id[i] == 0 and world.discharge[i] >= thr:
 			water[i] = WorldKitData.Water.RIVER
 	world.water = water
 

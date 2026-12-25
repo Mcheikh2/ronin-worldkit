@@ -26,8 +26,11 @@ var hash_stages: bool = true
 var stop_after: StringName = &""
 
 
-## Generates a complete world from params.
+## Generates a complete world from params. Returns null, after a `push_error` that names the problem, when
+## `params` is null or `params.validate()` reports a problem (for example a zero-sized grid read from a file).
 func generate(params: WorldKitParams) -> WorldKitData:
+	if not _check_params(params):
+		return null
 	var world := _new_world(params)
 	_stage(world, &"heightmap")
 	return _run_from(world, 1)
@@ -36,9 +39,15 @@ func generate(params: WorldKitParams) -> WorldKitData:
 ## Generates a world on top of your own terrain: `elevation` holds width * height values in metres relative
 ## to sea level (row-major, row 0 = north). The heightmap noise is skipped; erosion and every later stage run.
 ## `uplift` (optional, 0..1 per cell) marks mountain belts for the resource stage.
+## Returns null, after a `push_error`, for invalid params or when `elevation` has the wrong size.
 func generate_from_elevation(params: WorldKitParams, elevation: PackedFloat32Array, uplift := PackedFloat32Array()) -> WorldKitData:
+	if not _check_params(params):
+		return null
+	if elevation.size() != params.width * params.height:
+		push_error("WorldKit: generate_from_elevation needs width * height = %d elevation values, got %d" % [
+			params.width * params.height, elevation.size()])
+		return null
 	var world := _new_world(params)
-	assert(elevation.size() == world.cell_count(), "elevation must hold width * height values")
 	var t0: int = Time.get_ticks_usec()
 	world.elevation = elevation.duplicate()
 	if uplift.size() == world.cell_count():
@@ -52,7 +61,13 @@ func generate_from_elevation(params: WorldKitParams, elevation: PackedFloat32Arr
 
 
 ## Elevation in metres from a grayscale Image (0 = min_m, 1 = max_m), resized to the params' grid.
+## Returns an empty array, after a `push_error`, for a null or empty image or invalid params.
 static func elevation_from_image(image: Image, params: WorldKitParams, min_m: float, max_m: float) -> PackedFloat32Array:
+	if image == null or image.is_empty():
+		push_error("WorldKit: elevation_from_image needs a non-empty Image")
+		return PackedFloat32Array()
+	if not _check_params(params):
+		return PackedFloat32Array()
 	var img: Image = image.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
@@ -64,6 +79,17 @@ static func elevation_from_image(image: Image, params: WorldKitParams, min_m: fl
 		for x in params.width:
 			out[y * params.width + x] = lerpf(min_m, max_m, img.get_pixel(x, y).r)
 	return out
+
+
+static func _check_params(params: WorldKitParams) -> bool:
+	if params == null:
+		push_error("WorldKit: no WorldKitParams given")
+		return false
+	var errors: PackedStringArray = params.validate()
+	if errors.is_empty():
+		return true
+	push_error("WorldKit: invalid params: " + "; ".join(errors))
+	return false
 
 
 func _new_world(params: WorldKitParams) -> WorldKitData:

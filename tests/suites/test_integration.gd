@@ -12,14 +12,25 @@ func test_full_pipeline_fills_every_layer() -> void:
 		check(w.stage_msec.has(stage), "stage %s was timed" % stage)
 		check(w.stage_hashes.has(stage), "stage %s was hashed" % stage)
 		for layer_name in WorldKitData.stage_layers(stage):
-			var layer: Variant = w.get(layer_name)
 			if layer_name == "drainage_order":
 				continue
-			check_eq((layer as Variant).size(), n, "layer %s has one value per cell" % layer_name)
+			check_eq(_layer_size(w.get(layer_name)), n, "layer %s has one value per cell" % layer_name)
 	var s: Dictionary = w.summary()
 	check_eq(s["size"], Vector2i(160, 120), "summary size")
 	check(s["rivers"] > 0 and s["settlements"] > 0 and s["roads"] > 0 and s["deposits"] > 0, "summary counts features: %s" % str(s))
 	check(w.name.length() >= 3, "the world has a name")
+
+
+## Length of a packed raster layer (-1 for any other value).
+static func _layer_size(layer: Variant) -> int:
+	match typeof(layer):
+		TYPE_PACKED_FLOAT32_ARRAY:
+			return (layer as PackedFloat32Array).size()
+		TYPE_PACKED_INT32_ARRAY:
+			return (layer as PackedInt32Array).size()
+		TYPE_PACKED_BYTE_ARRAY:
+			return (layer as PackedByteArray).size()
+	return -1
 
 
 func test_stop_after_runs_a_prefix() -> void:
@@ -175,3 +186,70 @@ func test_data_helpers() -> void:
 	var small: WorldKitParams = p.duplicate_for_size(64)
 	check_eq(small.height, 48, "duplicate_for_size keeps the aspect ratio")
 	check_near(small.cell_km() * 64.0, p.cell_km() * 160.0, 1.0e-6, "duplicate_for_size keeps the map extent")
+
+
+## A biome table saved in its own file is an external sub-resource, which Godot 4.5's duplicate(true) shares
+## with the caller. The world must own a copy: later edits must not leak in, and two worlds generated at once
+## on different threads must not rebuild the same table's lookup arrays (review of 2026-12-25).
+func test_external_biome_table_is_copied() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tests/out"))
+	var path: String = "res://tests/out/worldkit_test_table.tres"
+	check_eq(ResourceSaver.save(WorldKitBiomeTable.create_default(), path), OK, "save the table as its own file")
+	var table: WorldKitBiomeTable = load(path) as WorldKitBiomeTable
+	if not check(table != null, "load the table"):
+		return
+	var p := WorldKitParams.new()
+	p.world_seed = 3
+	p.width = 64
+	p.height = 48
+	p.biome_table = table
+	var gen := WorldKitGenerator.new()
+	gen.stop_after = &"biomes"
+	var w: WorldKitData = gen.generate(p)
+	check(w.params.biome_table != table, "the world's params hold their own copy of the table")
+	check(w.biome_table != table and w.biome_table.biomes[4] != table.biomes[4], "the biome stage classified with a copy of the table and of its biomes")
+	var before: Color = w.biome_table.biomes[4].color
+	table.biomes[4].color = Color(1.0, 0.0, 0.0)
+	check_eq(w.biome_table.biomes[4].color, before, "editing the caller's table afterwards leaves the world unchanged")
+	check(p.duplicate_for_size(32).biome_table != table, "duplicate_for_size copies an external table too")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Params that code or a .tres file can set but the inspector cannot: validate() names them, and the generator
+## refuses them with an error instead of returning a broken world (review of 2026-12-25: a 0-wide grid used to
+## give a "world" with a hash after dozens of script errors).
+func test_invalid_params_are_refused() -> void:
+	var p := WorldKitParams.new()
+	check(p.validate().is_empty(), "the defaults are valid")
+	p.width = 0
+	check(not p.validate().is_empty(), "a zero-width grid is reported")
+	p.width = 4097
+	p.height = 4096
+	check(not p.validate().is_empty(), "a grid of more than 2^24 cells is reported")
+	p.width = 4096
+	check(p.validate().is_empty(), "4096 x 4096 is the largest valid grid")
+	p.width = 1 << 40
+	p.height = 1 << 40
+	check(not p.validate().is_empty(), "a grid whose cell count overflows 64 bits is reported")
+	p.width = 64
+	p.height = 64
+	p.map_width_km = 0.0
+	check(not p.validate().is_empty(), "a zero map width is reported")
+	p.map_width_km = NAN
+	check(not p.validate().is_empty(), "a NaN map width is reported")
+	p.map_width_km = 2400.0
+	p.settlement_count = 70000
+	check(not p.validate().is_empty(), "more settlements than the roads stage can index is reported")
+	var bad := WorldKitParams.new()
+	bad.width = 0
+	expect_error("WorldKit: invalid params")
+	check(WorldKitGenerator.new().generate(bad) == null, "generate() returns null for a zero-width grid")
+	var small := WorldKitParams.new()
+	small.width = 16
+	small.height = 16
+	var heights := PackedFloat32Array()
+	heights.resize(10)
+	expect_error("generate_from_elevation needs width * height")
+	check(WorldKitGenerator.new().generate_from_elevation(small, heights) == null, "generate_from_elevation() returns null for a heightmap of the wrong size")
+	expect_error("elevation_from_image needs a non-empty Image")
+	check(WorldKitGenerator.elevation_from_image(Image.new(), small, 0.0, 100.0).is_empty(), "elevation_from_image() returns nothing for an empty image")

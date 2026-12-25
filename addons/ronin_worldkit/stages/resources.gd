@@ -22,6 +22,7 @@ const DEPOSIT_RULES: Dictionary = {
 }
 
 
+## Runs the resource stage: writes fertility, the six resource_layers and the deposits list.
 static func run(world: WorldKitData) -> void:
 	var p: WorldKitParams = world.params
 	var w: int = world.width

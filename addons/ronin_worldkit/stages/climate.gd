@@ -25,6 +25,7 @@ const MM_PER_UNIT_PER_KM: float = 470000.0
 const SMOOTH_KM: float = 22.0
 
 
+## Runs the climate stage: writes temperature, precipitation, pet and moisture.
 static func run(world: WorldKitData) -> void:
 	_temperature(world)
 	_precipitation(world)

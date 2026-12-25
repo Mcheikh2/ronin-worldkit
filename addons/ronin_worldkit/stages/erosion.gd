@@ -19,6 +19,7 @@ extends RefCounted
 ## the pass matters mainly for fine grids of small regions.
 
 
+## Runs the erosion stage on world.elevation (thermal, stream power, infill), then recomputes world.slope.
 static func run(world: WorldKitData) -> void:
 	var p: WorldKitParams = world.params
 	if p.thermal_iterations > 0:

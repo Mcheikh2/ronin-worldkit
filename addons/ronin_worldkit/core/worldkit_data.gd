@@ -147,7 +147,8 @@ var filled := PackedFloat32Array()
 var receiver := PackedInt32Array()
 ## Land cells ordered downstream first: a cell's receiver always comes before it.
 var drainage_order := PackedInt32Array()
-## River discharge in m³/s.
+## Discharge in m³/s through each land cell. On lake water and on the dry bed of a closed lake it is the flow
+## routed across the basin on the filled surface, not a channel (such cells are never `Water.RIVER`).
 var discharge := PackedFloat32Array()
 ## WorldKitData.Water class per cell.
 var water := PackedByteArray()
@@ -184,9 +185,11 @@ var stage_hashes: Dictionary = {}
 var world_hash: String = ""
 
 
-## Prepares an empty world for `p` (the params are duplicated so later edits do not leak in).
+## Prepares an empty world for `p`. The params are deep-copied, external sub-resources included (Godot 4.5's
+## `duplicate(true)` would share a biome table saved in its own file), so later edits do not leak in and
+## worlds generated at the same time on different threads never share a biome table's lookup arrays.
 func setup(p: WorldKitParams) -> void:
-	params = p.duplicate(true) as WorldKitParams
+	params = p.duplicate_deep(Resource.DEEP_DUPLICATE_ALL) as WorldKitParams
 	width = params.width
 	height = params.height
 	cell_km = params.map_width_km / float(width)
@@ -197,10 +200,12 @@ func cell_count() -> int:
 	return width * height
 
 
+## Cell index of column x, row y (row-major: y * width + x). No bounds check; see `in_bounds`.
 func index(x: int, y: int) -> int:
 	return y * width + x
 
 
+## Column and row of cell index i.
 func cell_xy(i: int) -> Vector2i:
 	return Vector2i(i % width, i / width)
 
@@ -210,6 +215,7 @@ func cell_center(i: int) -> Vector2:
 	return Vector2(float(i % width) + 0.5, float(i / width) + 0.5)
 
 
+## True when column x, row y lies on the grid.
 func in_bounds(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < width and y < height
 

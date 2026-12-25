@@ -330,3 +330,41 @@ func test_feature_names_are_unique() -> void:
 		names[lake.name] = true
 	check(named_rivers > 0 and named_rivers <= 10, "between 1 and 10 rivers are named (got %d)" % named_rivers)
 	check_eq(clashes, 0, "names shared by two features or by a feature and the world")
+
+
+## The dry bed of a closed lake still routes, on the filled surface, toward the spill point that the shrunken
+## lake no longer reaches. That flow must not be drawn as rivers across the salt flat (before the fix of the
+## 2026-12-25 review, this world had 15 such river cells, 4 of them draining more than 0.5 m uphill on the
+## terrain); rivers that reach the flat end there with mouth SINK. The params are those of
+## examples/presets/dry_highlands.tres at 160 x 160 cells.
+func test_no_rivers_on_dry_lake_beds() -> void:
+	var p := WorldKitParams.new()
+	p.world_seed = 314
+	p.width = 160
+	p.height = 160
+	p.land_fraction = 0.62
+	p.mountain_strength = 1.25
+	p.rainfall_scale = 0.55
+	p.latitude_north_deg = 40.0
+	p.latitude_south_deg = 22.0
+	var gen := WorldKitGenerator.new()
+	gen.stop_after = &"hydrology"
+	var w: WorldKitData = gen.generate(p)
+	var dry: int = 0
+	var river_on_dry: int = 0
+	for i in w.cell_count():
+		if w.lake_id[i] < 0:
+			dry += 1
+			if w.water[i] == WorldKitData.Water.RIVER:
+				river_on_dry += 1
+	check(dry > 0, "the dry highlands world has salt flats")
+	check_eq(river_on_dry, 0, "river cells on the dry bed of a closed lake (of %d dry-bed cells)" % dry)
+	var onto_flat: int = 0
+	var bad_mouth: int = 0
+	for rv in w.rivers:
+		var end: int = w.receiver[rv.cells[rv.cells.size() - 1]]
+		if end >= 0 and w.lake_id[end] < 0:
+			onto_flat += 1
+			if rv.mouth != WorldKitData.Mouth.SINK:
+				bad_mouth += 1
+	check_eq(bad_mouth, 0, "rivers that run onto a salt flat and do not end there as SINK (of %d)" % onto_flat)

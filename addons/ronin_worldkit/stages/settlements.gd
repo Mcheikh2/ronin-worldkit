@@ -17,6 +17,7 @@ const RELIEF_KM: float = 25.0
 const RESOURCE_KM: float = 25.0
 
 
+## Runs the settlement stage: writes site_score and the settlements list, best site first.
 static func run(world: WorldKitData) -> void:
 	var p: WorldKitParams = world.params
 	var w: int = world.width
