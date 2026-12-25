@@ -1,0 +1,32 @@
+Wave-2 import trials of this repository, 2026-12-25: one line per run of tests/import_trials.sh
+(start time of its batch entry, label, commit, threads setting, seed home, then the script's own line).
+threads=as-is: project.godot as committed at that commit; threads=off: use_multiple_threads=false set
+in the clone. Seed home 'a copy of a used home': editor_settings-4.5.tres, keystores/debug.keystore and
+editor_doc_cache-4.5.res from a Godot home after one import. See VERIFICATION.md, "Wave 2 fixes".
+
+2026-12-25 12:07:48 UTC  empty-threaded/1  904b17c  threads=as-is  seed: none  |  run 01 exit 0 4.6 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:07:57 UTC  empty-one-thread/1  904b17c  threads=off  seed: none  |  run 01 exit 0 4.6 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:08:06 UTC  warm-threaded/1  904b17c  threads=as-is  seed: a copy of a used home  |  run 01 exit 139 2.9 s crash yes import complete no (sources 9, without .import 0, products 0/9, .tmp left 8, class cache yes, uid cache no)
+2026-12-25 12:08:14 UTC  warm-one-thread/1  904b17c  threads=off  seed: a copy of a used home  |  run 01 exit 0 3.8 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:10:41 UTC  empty-threaded/2  904b17c  threads=as-is  seed: none  |  run 01 exit 0 4.4 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:10:50 UTC  empty-one-thread/2  904b17c  threads=off  seed: none  |  run 01 exit 0 4.8 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:11:00 UTC  warm-threaded/2  904b17c  threads=as-is  seed: a copy of a used home  |  run 01 exit 139 2.9 s crash yes import complete no (sources 9, without .import 0, products 0/9, .tmp left 8, class cache yes, uid cache no)
+2026-12-25 12:11:08 UTC  warm-one-thread/2  904b17c  threads=off  seed: a copy of a used home  |  run 01 exit 0 3.8 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:13:29 UTC  empty-threaded/3  904b17c  threads=as-is  seed: none  |  run 01 exit 0 4.4 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:13:38 UTC  empty-one-thread/3  904b17c  threads=off  seed: none  |  run 01 exit 0 4.5 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:13:47 UTC  warm-threaded/3  904b17c  threads=as-is  seed: a copy of a used home  |  run 01 exit 0 3.6 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:13:54 UTC  warm-one-thread/3  904b17c  threads=off  seed: a copy of a used home  |  run 01 exit 0 3.9 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:16:17 UTC  empty-threaded/4  904b17c  threads=as-is  seed: none  |  run 01 exit 0 4.6 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:16:26 UTC  empty-one-thread/4  904b17c  threads=off  seed: none  |  run 01 exit 0 4.7 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:16:35 UTC  warm-threaded/4  904b17c  threads=as-is  seed: a copy of a used home  |  run 01 exit 0 3.8 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:16:44 UTC  warm-one-thread/4  904b17c  threads=off  seed: a copy of a used home  |  run 01 exit 0 4.5 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:19:15 UTC  empty-threaded/5  904b17c  threads=as-is  seed: none  |  run 01 exit 0 5.2 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:19:25 UTC  empty-one-thread/5  904b17c  threads=off  seed: none  |  run 01 exit 0 5.4 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:19:36 UTC  warm-threaded/5  904b17c  threads=as-is  seed: a copy of a used home  |  run 01 exit 0 4.1 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:19:44 UTC  warm-one-thread/5  904b17c  threads=off  seed: a copy of a used home  |  run 01 exit 0 4.3 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:22:18 UTC  empty-threaded/6  904b17c  threads=as-is  seed: none  |  run 01 exit 0 4.6 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:22:27 UTC  empty-one-thread/6  904b17c  threads=off  seed: none  |  run 01 exit 0 4.6 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:22:37 UTC  warm-threaded/6  904b17c  threads=as-is  seed: a copy of a used home  |  run 01 exit 0 3.8 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+2026-12-25 12:22:45 UTC  warm-one-thread/6  904b17c  threads=off  seed: a copy of a used home  |  run 01 exit 0 3.9 s crash no import complete yes (sources 9, without .import 0, products 9/9, .tmp left 0, class cache yes, uid cache yes)
+
+24 runs, 2 crashed, 2 left the import incomplete.

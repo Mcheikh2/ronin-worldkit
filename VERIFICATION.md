@@ -300,7 +300,7 @@ one-thread imports in all eight projects crashed. The one-thread setting cost no
 
 | Command | Result |
 |---|---|
-| `bash tests/import_trials.sh 1 <condition>/<NN> --rev=904b17c [--threads=off] [--seed-home=<used home>]`, 24 runs | the table above |
+| `bash tests/import_trials.sh 1 <condition>/<NN> --rev=904b17c [--threads=off] [--seed-home=<used home>]`, 24 runs | the table above; one line per run in `docs/import-trials-2026-12-25.txt` |
 | fresh clone of `b388ae3`, empty Godot home: `bash "$GODOT_ISO" --headless --path . --import` | exit 0, 6.8 s, no error lines |
 | the same clone: `bash "$GODOT_ISO" --headless --path . -s res://tests/run_tests.gd` | **68 passed, 0 failed, 0 skipped**, exit 0 |
 | the same clone: `bash "$GODOT_ISO" --headless --path . --quit-after 600` (the demo, headless) | exit 0, no error lines |
