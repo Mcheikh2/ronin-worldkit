@@ -120,7 +120,7 @@
   ],
   "review": {
     "verdict": "verified-with-issues",
-    "by": "verify agent, wave 1",
+    "by": "verify agent, wave 1; wave-2 fixes checked by the independent verifier on 2026-12-25 (VERIFICATION.md, 'Wave 2 fix verification')",
     "date": "2026-12-25",
     "open_issues": [
       "medium: cross-platform determinism unverified; golden hashes made and checked on Windows x86-64 only, and the Linux CI workflow has never run",

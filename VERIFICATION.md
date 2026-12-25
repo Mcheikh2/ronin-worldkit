@@ -340,3 +340,46 @@ isolation helper, headless or in a window, one at a time. The batches were backg
 themselves; none was left running. One stray call of `python` (the Windows Store stub, which waits for
 input) hung in a background task and was stopped by its task id. No process this agent did not start
 was touched.
+
+## Wave 2 fix verification (independent verifier, 2026-12-25)
+
+An agent that did not write the fixes (roles: software QA engineer, defensive security reviewer,
+release engineer) checked the wave-2 changes on 2026-12-25, 13:35 to 15:30 UTC, at commit `61dfa0b`
+(`git log 904b17c..61dfa0b`: `b388ae3` the fix (the demo project imports on one thread), `290926f` and `61dfa0b` the records). Scratch went to the git-ignored `.wave2/verify/` and was deleted
+afterwards. Every Godot run went through the isolation helper (`$GODOT_ISO`), one at a time, headless except where a window is named; no Godot process of this run was left.
+
+**Verdict: fixed and verified.** The import on one thread held in every trial, and the release archive is the final commit. Nothing found that the wave-2 record overstates.
+
+### Tests
+
+| Command | Result |
+| --- | --- |
+| working copy: `bash "$GODOT_ISO" --headless --path . --import`, then `bash "$GODOT_ISO" --headless --path . -s res://tests/run_tests.gd` (output in `tests/last-run.txt`) | import exit 0 in 6540 ms, no error lines; tests exit 0: **68 passed, 0 failed, 0 skipped, 17.0 s** |
+| `builds/ronin-worldkit/ronin-worldkit-source.zip` unzipped into an empty scratch folder (183 files), then the same two commands there with a new, empty Godot home | import exit 0 in 8,323 ms, no error lines; tests exit 0: **68 passed, 0 failed, 0 skipped, 12.2 s** |
+| `builds/ronin-worldkit/ronin-worldkit-addon.zip` unzipped into an empty Godot project (a two-line `project.godot`; 44 files), then `--headless --import` with a new home | exit 0, no error lines, 18 global script classes registered; `addons/ronin_worldkit/LICENSE` is inside it |
+
+The counts are the ones the fix agent recorded.
+
+### The one-thread import
+
+`TRIALS_DIR=.wave2/verify/import-trials bash tests/import_trials.sh 3 verify-used-home --seed-home=<used home>`
+with `$GODOT_ISO` set (each run a fresh clone and a fresh `RONIN_GODOT_HOME`; the used home made by the
+verifier from one import, as in Startup Wars' record): **0 of 3** crashed, all complete.
+
+### Release files (`../../builds/ronin-worldkit/`)
+
+| Check | Result |
+| --- | --- |
+| `sha256sum -c SHA256SUMS.txt` | every file OK |
+| built from the latest commit | `BUILD.txt` names `61dfa0b`, the final commit (committed at 13:18 UTC; the archives' entries carry that commit time). `git archive --format=zip --prefix=ronin-worldkit/ HEAD` and `git archive --format=zip HEAD addons/<addon folder>`, made again, give archives byte-identical to the ones in `builds/` |
+| licence files | `LICENSE` and `THIRD_PARTY_NOTICES.md` inside the source archive, and beside both archives (equal to the repository's) |
+
+### This record
+
+The verifier's own changes (this section, `tests/last-run.txt`, the manifest and the files named
+above) are committed in one commit on top of `61dfa0b`. It changes records only, no product code,
+test or asset (a script it adds is one of the verifier's probes, kept beside its output), so the
+release files stay those of `61dfa0b`, which this section checked; the source archive in `builds/`
+is `git archive` of `61dfa0b` and so does not contain this section, and the addon archive holds only
+the addon folder, which this commit does not touch. No release file was made again: a verifier does
+not change release files.
