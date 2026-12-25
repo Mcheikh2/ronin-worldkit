@@ -1,0 +1,12 @@
+# Godot 4: the import cache is local; *.import files (import settings) are committed.
+.godot/
+export_presets.cfg
+*.translation
+# Local output written by the demo and the benchmark scratch runs
+/output/
+/tests/out/
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,120 @@
+@tool
+class_name WorldKitGenerator
+extends RefCounted
+## Runs the WorldKit pipeline and returns a WorldKitData.
+##
+## [codeblock]
+## var params := WorldKitParams.new()
+## params.world_seed = 42
+## var world: WorldKitData = WorldKitGenerator.new().generate(params)
+## print(world.summary())
+## [/codeblock]
+##
+## `generate()` touches no scene tree and uses no global random state, so it may run on a worker Thread.
+## Each stage is timed (world.stage_msec) and hashed (world.stage_hashes); world.world_hash combines them.
+
+## Emitted after each stage (on the thread that runs `generate`).
+signal stage_completed(stage: StringName, msec: float)
+
+## Stage names in run order.
+const STAGES: Array[StringName] = [&"heightmap", &"erosion", &"climate", &"hydrology", &"biomes",
+	&"resources", &"settlements", &"roads"]
+
+## Compute SHA-256 hashes after each stage (cheap; turn off only when profiling the stages themselves).
+var hash_stages: bool = true
+## Stop after this stage (empty = run everything). Useful for previews and tests.
+var stop_after: StringName = &""
+
+
+## Generates a complete world from params.
+func generate(params: WorldKitParams) -> WorldKitData:
+	var world := _new_world(params)
+	_stage(world, &"heightmap")
+	return _run_from(world, 1)
+
+
+## Generates a world on top of your own terrain: `elevation` holds width * height values in metres relative
+## to sea level (row-major, row 0 = north). The heightmap noise is skipped; erosion and every later stage run.
+## `uplift` (optional, 0..1 per cell) marks mountain belts for the resource stage.
+func generate_from_elevation(params: WorldKitParams, elevation: PackedFloat32Array, uplift := PackedFloat32Array()) -> WorldKitData:
+	var world := _new_world(params)
+	assert(elevation.size() == world.cell_count(), "elevation must hold width * height values")
+	var t0: int = Time.get_ticks_usec()
+	world.elevation = elevation.duplicate()
+	if uplift.size() == world.cell_count():
+		world.uplift = uplift.duplicate()
+	else:
+		world.uplift = PackedFloat32Array()
+		world.uplift.resize(world.cell_count())
+	WorldKitHeightmap.finish_terrain(world)
+	_finish(world, &"heightmap", t0)
+	return _run_from(world, 1)
+
+
+## Elevation in metres from a grayscale Image (0 = min_m, 1 = max_m), resized to the params' grid.
+static func elevation_from_image(image: Image, params: WorldKitParams, min_m: float, max_m: float) -> PackedFloat32Array:
+	var img: Image = image.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RF)
+	img.resize(params.width, params.height, Image.INTERPOLATE_BILINEAR)
+	var out := PackedFloat32Array()
+	out.resize(params.width * params.height)
+	for y in params.height:
+		for x in params.width:
+			out[y * params.width + x] = lerpf(min_m, max_m, img.get_pixel(x, y).r)
+	return out
+
+
+func _new_world(params: WorldKitParams) -> WorldKitData:
+	var world := WorldKitData.new()
+	world.setup(params)
+	var rng: RandomNumberGenerator = WorldKitSeed.rng_for(world.params.world_seed, WorldKitSeed.SALT_NAMES + 7)
+	world.name = WorldKitNames.make(WorldKitNames.tongue_for(world.params.world_seed), rng)
+	return world
+
+
+func _run_from(world: WorldKitData, first: int) -> WorldKitData:
+	if stop_after == &"heightmap":
+		return _done(world)
+	for k in range(first, STAGES.size()):
+		_stage(world, STAGES[k])
+		if STAGES[k] == stop_after:
+			break
+	return _done(world)
+
+
+func _stage(world: WorldKitData, stage: StringName) -> void:
+	var t0: int = Time.get_ticks_usec()
+	match stage:
+		&"heightmap":
+			WorldKitHeightmap.run(world)
+		&"erosion":
+			WorldKitErosion.run(world)
+		&"climate":
+			WorldKitClimate.run(world)
+		&"hydrology":
+			WorldKitHydrology.run(world)
+		&"biomes":
+			WorldKitBiomes.run(world)
+		&"resources":
+			WorldKitResources.run(world)
+		&"settlements":
+			WorldKitSettlements.run(world)
+		&"roads":
+			WorldKitRoads.run(world)
+	_finish(world, stage, t0)
+
+
+func _finish(world: WorldKitData, stage: StringName, t0: int) -> void:
+	var msec: float = float(Time.get_ticks_usec() - t0) / 1000.0
+	world.stage_msec[stage] = msec
+	if hash_stages:
+		world.stage_hashes[stage] = world.hash_stage(stage)
+	stage_completed.emit(stage, msec)
+
+
+func _done(world: WorldKitData) -> WorldKitData:
+	if hash_stages:
+		world.finalize_hash()
+	return world
