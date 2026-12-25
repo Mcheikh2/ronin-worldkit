@@ -127,8 +127,10 @@ func _layer_bytes(w: WorldKitData) -> int:
 			seen[layer_name] = true
 			var v: Variant = w.get(layer_name)
 			match typeof(v):
-				TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_INT32_ARRAY:
-					total += (v as Variant).size() * 4
+				TYPE_PACKED_FLOAT32_ARRAY:
+					total += (v as PackedFloat32Array).size() * 4
+				TYPE_PACKED_INT32_ARRAY:
+					total += (v as PackedInt32Array).size() * 4
 				TYPE_PACKED_BYTE_ARRAY:
 					total += (v as PackedByteArray).size()
 	for kind: Variant in w.resource_layers.keys():

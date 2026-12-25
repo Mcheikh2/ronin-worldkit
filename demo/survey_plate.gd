@@ -10,6 +10,7 @@ const Carto := preload("res://demo/carto.gd")
 const PlateTheme := preload("res://demo/plate_theme.gd")
 const MapPlate := preload("res://demo/map_plate.gd")
 const Legend := preload("res://demo/legend.gd")
+const Capture := preload("res://addons/ronin_capture/ronin_capture.gd")
 
 const SIZES: Array[int] = [256, 512, 1024]
 const SHAPES: Array[String] = ["Continents", "Island", "Archipelago"]
@@ -18,6 +19,10 @@ const VIEWS: Array[String] = ["Relief", "Biomes", "Rainfall", "Temperature", "Si
 var plate: MapPlate
 var legend: Legend
 var world: WorldKitData
+## Folder the Export PNG button writes to (tests/demo_input_tour.gd points it inside the repository).
+var export_dir: String = "user://exports"
+## The file the last successful export wrote ("" before the first one).
+var last_export_path: String = ""
 
 var _thread: Thread
 var _busy: bool = false
@@ -55,10 +60,9 @@ func _ready() -> void:
 	_panel = _build_panel()
 	row.add_child(_panel)
 	_panel.resized.connect(queue_redraw)
-	if Engine.has_singleton("RoninCapture") or get_node_or_null("/root/RoninCapture") != null:
-		var cap: Node = get_node("/root/RoninCapture")
-		if cap.get("enabled"):
-			_tour.call_deferred(cap)
+	var cap := get_node_or_null("/root/RoninCapture") as Capture
+	if cap != null and cap.enabled:
+		_tour.call_deferred(cap)
 	_on_generate_pressed.call_deferred()
 
 
@@ -388,9 +392,11 @@ func _on_export_pressed() -> void:
 	var img: Image = get_viewport().get_texture().get_image()
 	var r: Rect2i = Rect2i(plate.get_global_rect()).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 	var crop: Image = img.get_region(r)
-	DirAccess.make_dir_recursive_absolute("user://exports")
-	var path: String = "user://exports/%s-seed%d-%d.png" % [world.name.to_lower(), world.params.world_seed, world.width]
+	DirAccess.make_dir_recursive_absolute(export_dir)
+	var path: String = export_dir.path_join("%s-seed%d-%d.png" % [world.name.to_lower(), world.params.world_seed, world.width])
 	var err: Error = crop.save_png(path)
+	if err == OK:
+		last_export_path = path
 	_set_status(("Saved " + ProjectSettings.globalize_path(path)) if err == OK else "Export failed (error %d)" % err)
 
 
@@ -476,7 +482,7 @@ func _on_cell_hovered(i: int) -> void:
 
 # --- capture tour ------------------------------------------------------------------------------------
 
-func _tour(cap: Node) -> void:
+func _tour(cap: Capture) -> void:
 	await generated
 	await cap.shot("01-relief-seed7-512")
 	_select_view(MapPlate.View.BIOMES)

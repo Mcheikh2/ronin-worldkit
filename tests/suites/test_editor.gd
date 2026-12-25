@@ -12,7 +12,7 @@ func test_preview_panel_generates_a_small_copy_on_a_thread() -> void:
 	p.width = 400
 	p.height = 300
 	p.settlement_count = 12
-	var panel: VBoxContainer = PreviewPanel.new()
+	var panel: PreviewPanel = PreviewPanel.new()
 	panel.params = p
 	# In the inspector _ready starts the preview; here it is started by hand (the runner has no frame loop).
 	panel.refresh()
@@ -39,7 +39,7 @@ func test_preview_panel_generates_a_small_copy_on_a_thread() -> void:
 
 
 func test_preview_panel_without_params_says_so() -> void:
-	var panel: VBoxContainer = PreviewPanel.new()
+	var panel: PreviewPanel = PreviewPanel.new()
 	panel.refresh()
 	panel.wait_for_preview()
 	check(panel.preview_world() == null, "no world without params")
