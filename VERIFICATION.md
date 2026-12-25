@@ -192,6 +192,8 @@ and ran them there, then restored the clone.
 
 Final test run, after every fix: `"$GODOT" --headless --path . -s res://tests/run_tests.gd`, **68 passed,
 0 failed, 0 skipped in 10.0 s, exit 0** (`tests/last-run.txt`, screenshot `review-tests-termshot.png`).
+A fresh `git clone` of the review's documentation commit `58fbba3`, imported with `--import` (exit 0), gave
+68 passed, 0 failed, 0 skipped in 10.4 s, exit 0, and no untracked files: every `.uid` file is committed.
 
 ## 7. Other input I tried (before the fixes; no defect unless noted)
 
