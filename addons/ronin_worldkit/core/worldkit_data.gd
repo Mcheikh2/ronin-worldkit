@@ -74,7 +74,8 @@ class Settlement:
 	var coast_score: float = 0.0
 	var defense_score: float = 0.0
 	var resource_score: float = 0.0
-	## Index of the land mass (connected land component) the settlement stands on.
+	## Index of the land mass the settlement stands on: dry cells joined edge to edge (4-connected), the same
+	## connectivity the road router uses, so settlements with equal indices can be joined by road.
 	var landmass: int = 0
 
 	func to_dict() -> Dictionary:
@@ -281,11 +282,14 @@ func hash_stage(stage: StringName) -> String:
 			for river in rivers:
 				ctx.update(var_to_bytes(river.to_dict()))
 		&"resources":
-			var kinds: Array = resource_layers.keys()
+			# Sorted as Strings: StringNames sort by their interned address, which differs between processes.
+			var kinds := PackedStringArray()
+			for kind: Variant in resource_layers.keys():
+				kinds.append(String(kind))
 			kinds.sort()
-			for kind: Variant in kinds:
-				ctx.update(var_to_bytes(String(kind)))
-				ctx.update(_layer_bytes(resource_layers[kind]))
+			for kind in kinds:
+				ctx.update(var_to_bytes(kind))
+				ctx.update(_layer_bytes(resource_layers[StringName(kind)]))
 			for dep in deposits:
 				ctx.update(var_to_bytes(dep.to_dict()))
 		&"settlements":

@@ -83,9 +83,10 @@ enum WindMode {
 @export_group("Hydrology")
 ## Discharge above which a cell is drawn as a river.
 @export_range(0.1, 5000.0, 0.1, "suffix:m³/s") var river_threshold_m3s: float = 40.0
-## A filled depression becomes a lake only if it is at least this deep ...
+## A depression becomes a lake only if it is at least this deep below its spill level ...
 @export_range(0.5, 500.0, 0.5, "suffix:m") var lake_min_depth_m: float = 6.0
-## ... and at least this large.
+## ... and its water surface (cells below the spill level) is at least this large. Smaller depressions are
+## filled with sediment by the erosion stage.
 @export_range(0.0, 100000.0, 1.0, "suffix:km²") var lake_min_area_km2: float = 120.0
 ## Multiplies lake evaporation (higher = more closed salt lakes).
 @export_range(0.0, 3.0, 0.05) var evaporation_scale: float = 1.0

@@ -95,14 +95,15 @@ static func run(world: WorldKitData) -> void:
 		parts[4][i] = rs
 	world.site_score = score
 
-	# Land masses (for roads: no road crosses the sea).
+	# Land masses (for roads: no road crosses the sea or a lake). 4-connected, like the road router, which
+	# cannot squeeze diagonally between two water cells.
 	var dry := PackedByteArray()
 	dry.resize(n)
 	for i in n:
 		if ocean[i] == 0 and lake_id[i] <= 0:
 			dry[i] = 1
 	var sizes := PackedInt32Array()
-	var landmass: PackedInt32Array = WorldKitGridOps.label_components(dry, w, h, true, sizes)
+	var landmass: PackedInt32Array = WorldKitGridOps.label_components(dry, w, h, false, sizes)
 
 	var keys := PackedInt64Array()
 	for i in n:

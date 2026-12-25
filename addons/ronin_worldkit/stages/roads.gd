@@ -4,7 +4,9 @@ extends RefCounted
 ## Roads: a simple road graph between settlements, routed over the terrain.
 ##
 ## 1. Candidate links are the Delaunay edges between settlements on the same land mass.
-## 2. Trunk roads: the minimum spanning tree of those edges (Kruskal).
+## 2. Trunk roads: the minimum spanning tree of those edges (Kruskal). When a settlement of another land mass
+##    splits the Delaunay edges of one land mass, the shortest same-land-mass pairs finish the tree, so every
+##    land mass gets one connected network.
 ## 3. Shortcuts: a greedy spanner adds an edge when the network distance between its ends is more than
 ##    `road_detour_factor` times the straight line.
 ## 4. Each link is routed with AStarGrid2D. A cell costs 1.6 plus slope and river-crossing penalties; cells
@@ -53,8 +55,9 @@ static func run(world: WorldKitData) -> void:
 		world.roads.append(road)
 
 
-## Links to build as Vector3i(settlement a, settlement b, 1 = trunk / 0 = shortcut), trunk links first, each
-## group ordered by length. Pure function of the settlements (no terrain), exposed for tests and tools.
+## Links to build as Vector3i(settlement a, settlement b, 1 = trunk / 0 = shortcut): trunk links first, then
+## shortcuts, each group ordered by length. Pure function of the settlements (no terrain), exposed for tests
+## and tools.
 static func plan_links(world: WorldKitData) -> Array[Vector3i]:
 	var p: WorldKitParams = world.params
 	var count: int = world.settlements.size()
@@ -105,18 +108,44 @@ static func plan_links(world: WorldKitData) -> Array[Vector3i]:
 			adj[b].append(a)
 		else:
 			rest.append(key)
+	# Join land masses whose Delaunay edges were split by settlements elsewhere (rare: needs islands or
+	# peninsulas between them). Kruskal continues over every remaining same-land-mass pair.
+	if trunk.size() < count - _landmass_count(world):
+		var extra := PackedInt64Array()
+		for a in count:
+			for b in range(a + 1, count):
+				if world.settlements[a].landmass == world.settlements[b].landmass and not pairs.has(a * 65536 + b):
+					extra.append((int(pts[a].distance_to(pts[b]) * 1000.0) << 32) | (a << 16) | b)
+		extra.sort()
+		for key in extra:
+			var a: int = (key >> 16) & 0xFFFF
+			var b: int = key & 0xFFFF
+			var ra: int = _find(parent, a)
+			var rb: int = _find(parent, b)
+			if ra != rb:
+				parent[ra] = rb
+				trunk.append(Vector3i(a, b, 1))
+				adj[a].append(b)
+				adj[b].append(a)
 	# Greedy spanner shortcuts.
 	var shortcuts: Array[Vector3i] = []
 	for key in rest:
 		var a: int = (key >> 16) & 0xFFFF
 		var b: int = key & 0xFFFF
-		var direct: float = pts[a].distance_to(pts[b])
-		if _graph_distance(pts, adj, a, b) > p.road_detour_factor * direct:
+		var limit: float = p.road_detour_factor * pts[a].distance_to(pts[b])
+		if _graph_distance(pts, adj, a, b, limit) > limit:
 			shortcuts.append(Vector3i(a, b, 0))
 			adj[a].append(b)
 			adj[b].append(a)
 	trunk.append_array(shortcuts)
 	return trunk
+
+
+static func _landmass_count(world: WorldKitData) -> int:
+	var seen: Dictionary = {}
+	for s in world.settlements:
+		seen[s.landmass] = true
+	return seen.size()
 
 
 static func _find(parent: PackedInt32Array, i: int) -> int:
@@ -131,8 +160,9 @@ static func _find(parent: PackedInt32Array, i: int) -> int:
 	return r
 
 
-## Shortest network distance (straight-line edge lengths) by Dijkstra; INF when unreachable.
-static func _graph_distance(pts: PackedVector2Array, adj: Array[PackedInt32Array], from: int, to: int) -> float:
+## Shortest network distance (straight-line edge lengths) by Dijkstra; INF when unreachable or longer than
+## `limit` (the search stops there, which keeps the spanner fast on large settlement counts).
+static func _graph_distance(pts: PackedVector2Array, adj: Array[PackedInt32Array], from: int, to: int, limit: float = INF) -> float:
 	var count: int = pts.size()
 	var dist := PackedFloat64Array()
 	dist.resize(count)
@@ -147,8 +177,10 @@ static func _graph_distance(pts: PackedVector2Array, adj: Array[PackedInt32Array
 			if done[i] == 0 and dist[i] < best:
 				best = dist[i]
 				u = i
-		if u < 0 or u == to:
-			break
+		if u < 0 or best > limit:
+			return INF
+		if u == to:
+			return best
 		done[u] = 1
 		for v in adj[u]:
 			var nd: float = dist[u] + pts[u].distance_to(pts[v])

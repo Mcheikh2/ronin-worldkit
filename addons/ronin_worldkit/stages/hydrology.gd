@@ -63,6 +63,7 @@ static func route(elev: PackedFloat32Array, ocean: PackedByteArray, w: int, h: i
 	var off_d := PackedFloat32Array([cell_m, cell_m, cell_m, cell_m, diag, diag, diag, diag])
 
 	# Seeds: every ocean cell at sea level, every land cell on the border at its own height.
+	# (Seeding only coast-adjacent sea cells was measured: same output, no speed gain.)
 	var sea_bucket: int = clampi(int((0.0 - lo) * scale), 0, BUCKETS - 1)
 	for y in h:
 		for x in w:
@@ -80,6 +81,10 @@ static func route(elev: PackedFloat32Array, ocean: PackedByteArray, w: int, h: i
 				nxt[i] = head[b]
 				head[b] = i
 
+	var offs := PackedInt32Array([1, -1, w, -w, w + 1, w - 1, -w + 1, -w - 1])
+	var inv_d := PackedFloat32Array()
+	for k in 8:
+		inv_d.append(1.0 / off_d[k])
 	var cur: int = 0
 	while true:
 		while cur < BUCKETS and head[cur] < 0:
@@ -95,29 +100,50 @@ static func route(elev: PackedFloat32Array, ocean: PackedByteArray, w: int, h: i
 		var land: bool = ocean[c] == 0
 		var best: int = -1
 		var best_slope: float = 0.0
-		for k in 8:
-			var nx: int = cx + off_x[k]
-			var ny: int = cy + off_y[k]
-			if nx < 0 or ny < 0 or nx >= w or ny >= h:
-				continue
-			var j: int = ny * w + nx
-			var s: int = state[j]
-			if s == 0:
-				state[j] = 1
-				var e: float = elev[j]
-				var f: float = e if e > fc else fc + epsilon_m
-				filled[j] = f
-				var b: int = int((f - lo) * scale)
-				if b < cur:
-					b = cur
-				elif b >= BUCKETS:
-					b = BUCKETS - 1
-				nxt[j] = head[b]
-				head[b] = j
-			elif s == 2 and land:
-				var drop: float = fc - filled[j]
-				if drop > 0.0:
-					var sl: float = drop / off_d[k]
+		if cx > 0 and cy > 0 and cx < w - 1 and cy < h - 1:
+			# Interior cell: no bounds checks (same neighbour order as the border path below).
+			for k in 8:
+				var j: int = c + offs[k]
+				var s: int = state[j]
+				if s == 0:
+					state[j] = 1
+					var e: float = elev[j]
+					var f: float = e if e > fc else fc + epsilon_m
+					filled[j] = f
+					var b: int = int((f - lo) * scale)
+					if b < cur:
+						b = cur
+					elif b >= BUCKETS:
+						b = BUCKETS - 1
+					nxt[j] = head[b]
+					head[b] = j
+				elif s == 2 and land:
+					var sl: float = (fc - filled[j]) * inv_d[k]
+					if sl > best_slope:
+						best_slope = sl
+						best = j
+		else:
+			for k in 8:
+				var nx: int = cx + off_x[k]
+				var ny: int = cy + off_y[k]
+				if nx < 0 or ny < 0 or nx >= w or ny >= h:
+					continue
+				var j: int = ny * w + nx
+				var s: int = state[j]
+				if s == 0:
+					state[j] = 1
+					var e: float = elev[j]
+					var f: float = e if e > fc else fc + epsilon_m
+					filled[j] = f
+					var b: int = int((f - lo) * scale)
+					if b < cur:
+						b = cur
+					elif b >= BUCKETS:
+						b = BUCKETS - 1
+					nxt[j] = head[b]
+					head[b] = j
+				elif s == 2 and land:
+					var sl: float = (fc - filled[j]) * inv_d[k]
 					if sl > best_slope:
 						best_slope = sl
 						best = j
@@ -163,14 +189,30 @@ static func cell_runoff_m3s(precip_mm: float, pet_mm: float, cell_area_m2: float
 	return runoff_mm * 0.001 * cell_area_m2 / WorldKitData.SECONDS_PER_YEAR
 
 
-static func _find_lakes(world: WorldKitData) -> void:
-	var p: WorldKitParams = world.params
-	var w: int = world.width
-	var h: int = world.height
+## Depressions of a filled surface (see `find_depressions`).
+class Depressions:
+	extends RefCounted
+	## Depression label per cell (1..count), 0 outside depressions.
+	var label := PackedInt32Array()
+	## Cells per depression, index = label (entry 0 unused).
+	var sizes := PackedInt32Array()
+	## Spill level of each depression in metres: the lowest filled height among the cells around it.
+	var level := PackedFloat32Array()
+	## Depth of the deepest cell below the spill level, metres.
+	var depth := PackedFloat32Array()
+	## Cells below the spill level (the water surface if the depression is full).
+	var wet := PackedInt32Array()
+
+	func count() -> int:
+		return sizes.size() - 1
+
+
+## Finds the depressions of a routed surface: 8-connected land cells that the filling raised above the
+## terrain. A depression's water level is its spill height, the lowest filled height among the cells around
+## it, so a flat that the epsilon gradient tilted holds no water and only cells strictly below the spill
+## height count as wet. Shared by the lake search and by the sediment infill of erosion.
+static func find_depressions(elev: PackedFloat32Array, ocean: PackedByteArray, filled: PackedFloat32Array, w: int, h: int) -> Depressions:
 	var n: int = w * h
-	var elev: PackedFloat32Array = world.elevation
-	var filled: PackedFloat32Array = world.filled
-	var ocean: PackedByteArray = world.ocean
 	var mask := PackedByteArray()
 	mask.resize(n)
 	var raised: float = EPSILON_M * 0.5
@@ -178,61 +220,76 @@ static func _find_lakes(world: WorldKitData) -> void:
 		if ocean[i] == 0 and filled[i] - elev[i] > raised:
 			mask[i] = 1
 	var sizes := PackedInt32Array()
-	var comp: PackedInt32Array = WorldKitGridOps.label_components(mask, w, h, true, sizes)
-	var ncomp: int = sizes.size() - 1
-	var max_depth := PackedFloat32Array()
-	max_depth.resize(ncomp + 1)
+	var label: PackedInt32Array = WorldKitGridOps.label_components(mask, w, h, true, sizes)
+	var count: int = sizes.size() - 1
 	var level := PackedFloat32Array()
-	level.resize(ncomp + 1)
-	level.fill(1.0e9)
+	level.resize(count + 1)
+	level.fill(1.0e30)
 	for i in n:
-		var c: int = comp[i]
+		var c: int = label[i]
 		if c == 0:
 			continue
-		var d: float = filled[i] - elev[i]
-		if d > max_depth[c]:
-			max_depth[c] = d
-		if filled[i] < level[c]:
-			level[c] = filled[i]
+		var x: int = i % w
+		var y: int = i / w
+		for ny in range(maxi(y - 1, 0), mini(y + 2, h)):
+			for nx in range(maxi(x - 1, 0), mini(x + 2, w)):
+				var j: int = ny * w + nx
+				if label[j] == 0 and filled[j] < level[c]:
+					level[c] = filled[j]
+	var depth := PackedFloat32Array()
+	depth.resize(count + 1)
+	var wet := PackedInt32Array()
+	wet.resize(count + 1)
+	for i in n:
+		var c: int = label[i]
+		if c > 0 and elev[i] < level[c]:
+			wet[c] += 1
+			depth[c] = maxf(depth[c], level[c] - elev[i])
+	var d := Depressions.new()
+	d.label = label
+	d.sizes = sizes
+	d.level = level
+	d.depth = depth
+	d.wet = wet
+	return d
+
+
+## True when depression `c` holds a lake: at least `min_depth_m` deep below its spill level, with at least
+## `min_area_km2` of water surface.
+static func is_lake(dep: Depressions, c: int, min_depth_m: float, min_area_km2: float, cell_area_km2: float) -> bool:
+	return dep.depth[c] >= min_depth_m and dep.wet[c] > 0 and float(dep.wet[c]) * cell_area_km2 >= min_area_km2
+
+
+static func _find_lakes(world: WorldKitData) -> void:
+	var p: WorldKitParams = world.params
+	var n: int = world.cell_count()
+	var elev: PackedFloat32Array = world.elevation
+	var dep: Depressions = find_depressions(elev, world.ocean, world.filled, world.width, world.height)
 	var cell_area_km2: float = world.cell_km * world.cell_km
+	var count: int = dep.count()
 	var lake_of := PackedInt32Array()
-	lake_of.resize(ncomp + 1)
+	lake_of.resize(count + 1)
 	lake_of.fill(-1)
 	world.lakes.clear()
-	for c in range(1, ncomp + 1):
-		if max_depth[c] >= p.lake_min_depth_m and float(sizes[c]) * cell_area_km2 >= p.lake_min_area_km2:
+	for c in range(1, count + 1):
+		if is_lake(dep, c, p.lake_min_depth_m, p.lake_min_area_km2, cell_area_km2):
 			var lake := WorldKitData.Lake.new()
 			lake.id = world.lakes.size()
-			lake.level_m = level[c]
+			lake.level_m = dep.level[c]
 			lake_of[c] = lake.id
 			world.lakes.append(lake)
+	var label: PackedInt32Array = dep.label
+	var level: PackedFloat32Array = dep.level
 	var lake_id := PackedInt32Array()
 	lake_id.resize(n)
 	for i in n:
-		var c: int = comp[i]
+		var c: int = label[i]
 		if c == 0:
 			continue
 		var l: int = lake_of[c]
 		if l >= 0 and elev[i] < level[c]:
 			lake_id[i] = l + 1
 			world.lakes[l].cells.append(i)
-	# A lake whose depression holds no cell below its level is dropped (cannot happen with epsilon filling,
-	# kept as a guard so every listed lake has water).
-	var kept: Array[WorldKitData.Lake] = []
-	var remap := PackedInt32Array()
-	remap.resize(world.lakes.size())
-	for lake in world.lakes:
-		if lake.cells.is_empty():
-			remap[lake.id] = 0
-			continue
-		remap[lake.id] = kept.size() + 1
-		lake.id = kept.size()
-		kept.append(lake)
-	if kept.size() != world.lakes.size():
-		for i in n:
-			if lake_id[i] > 0:
-				lake_id[i] = remap[lake_id[i] - 1]
-	world.lakes = kept
 	for lake in world.lakes:
 		lake.area_km2 = float(lake.cells.size()) * cell_area_km2
 	world.lake_id = lake_id
@@ -486,7 +543,7 @@ static func _trace_rivers(world: WorldKitData) -> void:
 static func _name_features(world: WorldKitData) -> void:
 	var rng: RandomNumberGenerator = WorldKitSeed.rng_for(world.params.world_seed, WorldKitSeed.SALT_NAMES + 1)
 	var tongue: WorldKitNames.Tongue = WorldKitNames.tongue_for(world.params.world_seed)
-	var used: Dictionary = {}
+	var used: Dictionary = {world.name: true}
 	var keys := PackedInt64Array()
 	for i in world.rivers.size():
 		var rv: WorldKitData.River = world.rivers[i]

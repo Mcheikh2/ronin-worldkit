@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "height": 120,
+      "seed": 1234,
+      "shape": 0,
+      "stage_hashes": {
+        "biomes": "86822b3950becd1f92db0cd473cbe38aa0a4b506290992e8cb26f00bc4268545",
+        "climate": "204835bac2bdcc036502461497b5cfde8024f74f5fb957ce15a6665916518976",
+        "erosion": "2140a025fd6d51a3f3f646972912043d6f3aa169ef75a72ed5928f0705a547b7",
+        "heightmap": "080be5a85bc10984ec379882867e700e6f2554511238b5dcdfe9f589636278ef",
+        "hydrology": "ec6ec2be7ed013bf4642bb801275ecff9380f2c37231645ddc13ae5a0482ce3f",
+        "resources": "0083ebf130c674289bb73d2c7c91d0c4f5875114d81902d384cf8d45ccfcafb9",
+        "roads": "8acdbf7a5fff39bb850e66477ee710b1c58d4bcf2cd9c2b7ca2883e3087ca791",
+        "settlements": "0e212dcd5f60f822212e9c51d9af8e7a4b5910f02f39124945be9717d2377d1e"
+      },
+      "width": 160,
+      "world_hash": "39416237092cec2defd8aa1a9eddf31bdad6156d127c4e2d5af10effde142e25"
+    },
+    {
+      "height": 128,
+      "seed": 77,
+      "shape": 1,
+      "stage_hashes": {
+        "biomes": "732a8e75a5245b90b01d9390ad85ebba508a168610e483f676a6ce847212e74b",
+        "climate": "11799374b6e1d96e8b079c542e912924460721351e14b6ed3e228019b660ac92",
+        "erosion": "f14891218851a7c86b42621a51c19d227148f4c3618b72593ee9b53a43a5cece",
+        "heightmap": "c80ae339069c669706d441361744937ba2567e972860c81222be262507710519",
+        "hydrology": "8ed92b6ebe32181d9c9221ff9bbb5e184652e7770e064e8b7bab6092dfc5473d",
+        "resources": "2e9a37e7e09ed0a4e0d75c50add658fb8d459360514ab6e4f10488d28785a2e0",
+        "roads": "a334e52b86034990db8d4734d56d9600e38fb9bfd444e381ca29e20f239cf885",
+        "settlements": "eaa9de6a87b2180a4804d4524e9e2d83b07a7401b01e4aac98cb95e4835ce085"
+      },
+      "width": 128,
+      "world_hash": "8eca303352174b3c25c5515287d82e3d037c930ba2b8b7d5a09ab35e56aa9506"
+    },
+    {
+      "height": 96,
+      "seed": 2026,
+      "shape": 2,
+      "stage_hashes": {
+        "biomes": "949da73b79f6c417135fa617961fa3211f8f70ace2b788ab75e03765713c70aa",
+        "climate": "ed458bbb71cb2bb07a80888ce54d4493984a930aa3bd79080f535f459dedd05c",
+        "erosion": "6f3ea4f4b2541e0d70ea8b66dd08c65f4f5097d5f11b74143cc8e3358b29a4af",
+        "heightmap": "e0b6179240f84a35704c65ac5f8dd0e187121c1fa3dd923f04c7af2622af570d",
+        "hydrology": "1c7081f80346f617af6643e9afdfa992a4025a1e4bcc7e73e1e0334141b89a1f",
+        "resources": "096f02bdc29765ed23fd092c85227488618dfa9c11737bd48671c3c6490953d2",
+        "roads": "e53dc76be4323817d9163e5f3a071c39711f5f2c2122feaf393cf0f5cb112d67",
+        "settlements": "447f92e5a613e882feac2e0aa358d96a038b5bc4c45f87b58b3b6dc3acd83564"
+      },
+      "width": 144,
+      "world_hash": "d03ec80010ffe8ad6366b56a51f37fd216106c1840da418ddbc959cc987bc627"
+    }
+  ],
+  "godot": "4.5.1-stable (official)",
+  "note": "Written by tests/update_golden.gd. Same seed and params must give these hashes in any later process."
+}

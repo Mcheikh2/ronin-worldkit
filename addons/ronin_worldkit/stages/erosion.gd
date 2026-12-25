@@ -1,7 +1,8 @@
 @tool
 class_name WorldKitErosion
 extends RefCounted
-## Erosion: fluvial incision by the stream-power law, then thermal (talus) relaxation.
+## Erosion, in run order: thermal (talus) relaxation, fluvial incision by the stream-power law, then
+## sediment infill of depressions too small to be lakes.
 ##
 ## Fluvial: dh/dt = -K A^m S^n with m = 0.5, n = 1, solved with the implicit scheme of Braun and Willett
 ## (2013). Each iteration routes water with priority-flood (so every cell has a receiver), accumulates the
@@ -10,7 +11,8 @@ extends RefCounted
 ## which is one O(N) pass and stable for any strength. Erosion only lowers terrain (no deposition); inside
 ## depressions it works on the filled surface, so lakes keep their beds.
 ##
-## Sediment infill: depressions too small or shallow to hold a lake (by the hydrology params) are filled.
+## Sediment infill: after the last incision, every depression too small or too shallow to hold a lake (by the
+## same test the hydrology stage uses) is raised to its filled surface, so the only pits left are lakes.
 ##
 ## Thermal: material moves from a cell to its lowest neighbour while the drop exceeds the talus slope
 ## (tan(talus_angle) times the distance). With large cells (several km) real slopes rarely exceed it, so
@@ -19,55 +21,17 @@ extends RefCounted
 
 static func run(world: WorldKitData) -> void:
 	var p: WorldKitParams = world.params
-	if p.erosion_iterations > 0 and p.erosion_strength > 0.0:
-		for it in p.erosion_iterations:
-			fluvial_step(world, p.erosion_strength)
 	if p.thermal_iterations > 0:
 		for it in p.thermal_iterations:
 			if thermal_step(world, p.talus_angle_deg) == 0:
 				break
+	var iterations: int = p.erosion_iterations if p.erosion_strength > 0.0 else 0
+	for it in iterations:
+		fluvial_step(world, p.erosion_strength)
+	# Infill runs on the final surface: incision lowers lake outlets, so a depression judged before the last
+	# iteration can end up too shallow to stay a lake.
 	fill_small_depressions(world, p.lake_min_depth_m, p.lake_min_area_km2)
 	world.slope = WorldKitGridOps.slope(world.elevation, world.width, world.height, world.cell_km * 1000.0)
-
-
-## Sediment infill: every depression shallower than `min_depth_m` or smaller than `min_area_km2` is raised to
-## its epsilon-filled surface, so only depressions that can hold a real lake remain. Noise terrain has many
-## tiny pits that would otherwise become specks of lake or salt. Returns the number of cells raised.
-static func fill_small_depressions(world: WorldKitData, min_depth_m: float, min_area_km2: float) -> int:
-	var w: int = world.width
-	var h: int = world.height
-	var n: int = w * h
-	var elev: PackedFloat32Array = world.elevation
-	var r: WorldKitHydrology.Route = WorldKitHydrology.route(elev, world.ocean, w, h, world.cell_km * 1000.0)
-	var filled: PackedFloat32Array = r.filled
-	var mask := PackedByteArray()
-	mask.resize(n)
-	var raised: float = WorldKitHydrology.EPSILON_M * 0.5
-	for i in n:
-		if world.ocean[i] == 0 and filled[i] - elev[i] > raised:
-			mask[i] = 1
-	var sizes := PackedInt32Array()
-	var comp: PackedInt32Array = WorldKitGridOps.label_components(mask, w, h, true, sizes)
-	var ncomp: int = sizes.size() - 1
-	var depth := PackedFloat32Array()
-	depth.resize(ncomp + 1)
-	for i in n:
-		var c: int = comp[i]
-		if c > 0:
-			depth[c] = maxf(depth[c], filled[i] - elev[i])
-	var cell_area: float = world.cell_km * world.cell_km
-	var fill := PackedByteArray()
-	fill.resize(ncomp + 1)
-	for c in range(1, ncomp + 1):
-		if depth[c] < min_depth_m or float(sizes[c]) * cell_area < min_area_km2:
-			fill[c] = 1
-	var count: int = 0
-	for i in n:
-		var c: int = comp[i]
-		if c > 0 and fill[c] == 1:
-			elev[i] = filled[i]
-			count += 1
-	return count
 
 
 ## One implicit stream-power iteration. Returns the total volume removed in km³ (for diagnostics).
@@ -108,6 +72,42 @@ static func fluvial_step(world: WorldKitData, strength: float) -> float:
 			removed_m += elev[c] - hn
 			elev[c] = hn
 	return removed_m * 0.001 * cell_area
+
+
+## Sediment infill: every depression shallower than `min_depth_m` or with less than `min_area_km2` of water
+## surface is raised to its epsilon-filled surface, which drains. Returns the number of cells raised.
+static func fill_small_depressions(world: WorldKitData, min_depth_m: float, min_area_km2: float) -> int:
+	var elev: PackedFloat32Array = world.elevation
+	var r: WorldKitHydrology.Route = WorldKitHydrology.route(elev, world.ocean, world.width, world.height, world.cell_km * 1000.0)
+	var small: PackedByteArray = _small_depressions(world, r.filled, min_depth_m, min_area_km2)
+	var count: int = 0
+	for i in small.size():
+		if small[i] == 1:
+			elev[i] = r.filled[i]
+			count += 1
+	return count
+
+
+## Cells of depressions (filled above the terrain) that are too shallow or too small to hold a lake, by the
+## same test the hydrology stage uses to find lakes.
+static func _small_depressions(world: WorldKitData, filled: PackedFloat32Array, min_depth_m: float, min_area_km2: float) -> PackedByteArray:
+	var n: int = world.cell_count()
+	var dep: WorldKitHydrology.Depressions = WorldKitHydrology.find_depressions(world.elevation, world.ocean, filled, world.width, world.height)
+	var cell_area: float = world.cell_km * world.cell_km
+	var count: int = dep.count()
+	var fill := PackedByteArray()
+	fill.resize(count + 1)
+	for c in range(1, count + 1):
+		if not WorldKitHydrology.is_lake(dep, c, min_depth_m, min_area_km2, cell_area):
+			fill[c] = 1
+	var label: PackedInt32Array = dep.label
+	var out := PackedByteArray()
+	out.resize(n)
+	for i in n:
+		var c: int = label[i]
+		if c > 0 and fill[c] == 1:
+			out[i] = 1
+	return out
 
 
 ## One thermal relaxation pass (Jacobi: all moves computed from the same heights). Returns cells moved.
