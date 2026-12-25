@@ -4,6 +4,15 @@ extends RefCounted
 
 var failures: PackedStringArray = []
 var skipped_reason: String = ""
+## Fragments of errors the running test raises on purpose (see `expect_error`).
+var expected_errors: PackedStringArray = []
+
+
+## Declares that the running test raises an engine error containing `fragment` on purpose (an error path
+## under test). The runner then does not count matching errors as failures, and fails the test if no error
+## matched. Any other error still fails the test.
+func expect_error(fragment: String) -> void:
+	expected_errors.append(fragment)
 
 
 func check(condition: bool, message: String) -> bool:

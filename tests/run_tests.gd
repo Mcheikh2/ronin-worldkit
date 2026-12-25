@@ -72,8 +72,25 @@ func _initialize() -> void:
 			suite.call(mname)
 			var ms: int = Time.get_ticks_msec() - t0
 			var fails: PackedStringArray = suite.get("failures")
+			var expected: PackedStringArray = suite.get("expected_errors")
+			var matched := PackedByteArray()
+			matched.resize(expected.size())
+			var expected_seen: int = 0
 			for e in catcher.errors:
-				fails.append("engine/script error: " + e)
+				var hit: int = -1
+				for k in expected.size():
+					if e.contains(expected[k]):
+						hit = k
+						break
+				if hit < 0:
+					fails.append("engine/script error: " + e)
+				else:
+					matched[hit] = 1
+					expected_seen += 1
+			for k in expected.size():
+				if matched[k] == 0:
+					fails.append("expected an error containing \"%s\", none was raised" % expected[k])
+			var note: String = "" if expected_seen == 0 else ", %d expected error(s) printed above" % expected_seen
 			var skip_reason: String = suite.get("skipped_reason")
 			if not fails.is_empty():
 				failed += 1
@@ -85,7 +102,7 @@ func _initialize() -> void:
 				_out("[SKIP] %s :: %s - %s" % [suite_name, mname, skip_reason])
 			else:
 				passed += 1
-				_out("[PASS] %s :: %s (%d ms)" % [suite_name, mname, ms])
+				_out("[PASS] %s :: %s (%d ms%s)" % [suite_name, mname, ms, note])
 	OS.remove_logger(catcher)
 	var total_s: float = float(Time.get_ticks_msec() - t_all) / 1000.0
 	_out("Summary: %d passed, %d failed, %d skipped in %.1f s" % [passed, failed, skipped, total_s])
