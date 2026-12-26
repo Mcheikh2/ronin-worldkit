@@ -112,3 +112,6 @@ func test_golden_hashes_across_processes() -> void:
 		p.shape = int(c["shape"]) as WorldKitParams.Shape
 		var w: WorldKitData = WorldKitGenerator.new().generate(p)
 		check_eq(w.world_hash, String(c["world_hash"]), "golden world hash for seed %d" % p.world_seed)
+		# Wave 3: the world's name is not in its hash, so it was not covered across processes.
+		if check(c.has("world_name"), "golden case for seed %d records the world name" % p.world_seed):
+			check_eq(w.name, String(c["world_name"]), "golden world name for seed %d" % p.world_seed)

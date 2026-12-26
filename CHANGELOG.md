@@ -7,6 +7,70 @@ always listed under "Changed" with the words "changes worlds".
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.2.0] - 2026-12-26
+
+Wave 3 (the hygiene pass before the games adopt the addon) and everything that was listed as unreleased
+after 0.1.0. Wave 3 changes no world: the golden hashes of the tests (seed 1234, 77 and 2026) and the
+benchmark's seed 7 at 512 and 1024 (`e81672de322730a7`, `89bbed536f203508`) are the same as before it, and
+so are the world names. The two world changes of the 2026-12-25 review are listed under "Changed" further
+down; a game that copied the addon at commit `904b17c` or later already has them.
+
+### Migration from 0.1.0
+
+* `WorldKitGenerator.stop_after` set to a name that is not one of `STAGES` (a typo such as `&"climat"`):
+  `generate()` and `generate_from_elevation()` now push one error and return null. 0.1.0 ran every stage
+  without a word. An empty `stop_after` and every stage name work as before.
+* Invalid params (a side below 1, too many cells, `map_width_km` not above 0, too many settlements, and now
+  a negative `settlement_edge_cells`) are refused with one error and null since the review (see "Fixed").
+* The two world changes of the review: rivers no longer run across a salt flat, and null entries of a biome
+  table are dropped (see "Changed"). Worlds without salt flats crossed by rivers and without null biome
+  entries keep their hashes.
+* A `WorldKitParams` saved by 0.2.0 with a non-zero `settlement_edge_cells` stores that property; 0.1.0 has
+  no such property, so a game still on 0.1.0 that loads the file places settlements anywhere. The default 0
+  is not written to the file.
+
+### Changed (wave 3, 2026-12-26)
+
+* River names: the sort key that picks the ten largest rivers to name kept the river's index in 20 bits,
+  so past 1,048,575 rivers an index ran into the discharge bits and the wrong river could be named. It now
+  keeps 24 bits, enough for any grid `WorldKitParams` accepts (2^24 cells). The order is the same
+  (discharge, then index), so every world below that size names the same rivers; the golden names are
+  unchanged.
+
+### Fixed (wave 3, 2026-12-26)
+
+* `stop_after` with an unknown stage name is refused instead of running everything (see "Migration").
+* Run from a release export, `tests/run_tests.gd` and `tests/benchmark.gd` wrote their report into the working
+  folder (`res://` is the exported pack there): a run from the repository folder replaced `tests/last-run.txt`
+  or `docs/benchmark-last-run.txt`. In an exported build they now only print.
+
+### Added (wave 3, 2026-12-26)
+
+* `WorldKitParams.settlement_edge_cells` (0 to 64, default 0): no settlement within this many cells of the
+  map's edge, so a map drawn to its frame shows every town whole. 0 keeps 0.1.0's placement and hashes.
+  `validate()` refuses a negative value.
+* `addons/ronin_worldkit/THIRD_PARTY_NOTICES.md` beside the addon's `LICENSE`, so a game that copies only
+  the addon folder keeps both; the release archive `ronin-worldkit-0.2.0-addon.zip` holds them.
+* Tests: 72 in all (68 before). New: an unknown `stop_after` is refused, the edge margin keeps settlements
+  off the border with the same count, the river name key keeps indices past 20 bits, and the golden cases
+  record and check the world name (the name is not in the world hash). Of these, the first three fail on
+  0.1.0 (the hydrology suite does not compile there, as the key functions do not exist).
+* A live check after the suites (`tests/live_checks.gd`): the inspector preview refreshes once, 0.6 s after
+  a burst of three edits, to the edited params' world, and ignores edits of another object. The 0.1.0 tests
+  never let a frame pass, so this refresh was never run by a test.
+* `tests/demo_input_tour.gd` checks the hover readout of a land cell, a river cell and a sea cell, and that
+  moving off the map restores the generation line (29 checks, 25 before).
+* `tests/measure_fill.gd`: measures how far the bucket queue's fill differs from an exact Priority-Flood
+  (at most 0.09 m higher on the four worlds measured; see VERIFICATION.md, "Wave 3").
+* `export_presets.cfg` ("Windows Desktop"), committed, so the test suite and the benchmark can be run in a
+  release export with `tools/godot-export.sh`.
+* `plugin.cfg` says version 0.2.0.
+* `tests/measure_game_sizes.gd`: times a full world and a world up to resources at the grid sizes of the games that may adopt the addon (Empires 128 x 80 to 320 x 200, Genesis 256 x 160) and `WorldKitHydrology.route()` alone. Debug build, min of 3: 0.25 s at 128 x 80, 1.6 s at 320 x 200, 0.79 s at 256 x 160, and 60 ms for the routing alone at 256 x 160.
+* `docs/ADOPTION.md` rewritten as step-by-step instructions for the games of wave 3: install from the release archive, the save rule for games that regenerate their world from a seed, per-game mappings, and the pitfalls (determinism, save data, performance).
+* `docs/DECISIONS.md` D30 to D39 record the wave-3 choices; `docs/screenshots/15-tests-wave3-termshot.png` shows the wave-3 suite.
+
 ### Changed (wave 2, 2026-12-25)
 
 * The demo project imports on one thread (`editor/import/use_multiple_threads=false`): Godot 4.5.1's
@@ -20,7 +84,7 @@ always listed under "Changed" with the words "changes worlds".
 
 Fixes from the independent review of 2026-12-25 (see `VERIFICATION.md`).
 
-### Changed
+### Changed (review, 2026-12-25)
 
 * Hydrology: cells of a closed lake's dry bed (the salt flat left when the lake shrank) are no longer
   marked as river, so no river is drawn across a salt flat, and a river that reaches a dry bed ends there
@@ -32,7 +96,7 @@ Fixes from the independent review of 2026-12-25 (see `VERIFICATION.md`).
   world's own copy of the table before classification. This **changes worlds** made with such a table (the
   biome indices no longer count the null entries); the caller's table is not changed.
 
-### Fixed
+### Fixed (review, 2026-12-25)
 
 * A biome table saved in its own `.tres` was shared between the params, every world made from them and
   the editor preview (`duplicate(true)` in Godot 4.5 does not copy external sub-resources): an edit to one
@@ -52,7 +116,7 @@ Fixes from the independent review of 2026-12-25 (see `VERIFICATION.md`).
   access on `Node`, `Variant` and `VBoxContainer`); all 51 scripts now pass `--check-only` with those
   warnings raised to errors.
 
-### Added
+### Added (review, 2026-12-25)
 
 * `WorldKitParams.validate()` (also catches a width and height whose product overflows 64 bits),
   `WorldKitParams.MAX_CELLS` (2^24) and `WorldKitParams.MAX_SETTLEMENTS` (65,535).

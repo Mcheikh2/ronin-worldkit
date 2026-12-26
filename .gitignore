@@ -1,6 +1,5 @@
 # Godot 4: the import cache is local; *.import files (import settings) are committed.
 .godot/
-export_presets.cfg
 *.translation
 # Local output written by the demo and the benchmark scratch runs
 /output/
@@ -14,3 +13,5 @@ Thumbs.db
 .godot-home/
 # wave-2 scratch: fresh clones of the import trials (tests/import_trials.sh)
 /.wave2/
+# wave-3 scratch (TMP, TEMP and TMPDIR of test runs, fresh clones, import checks); deleted before finishing
+/.wave3/

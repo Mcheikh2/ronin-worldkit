@@ -55,6 +55,7 @@ physical extent is `map_width_km`, so a small preview and a large bake describe 
 | Settlements | `settlement_count`, `city_count`, `town_count` | 36, 4, 12 | best sites become cities, then towns, then villages |
 | | `settlement_spacing_km` | 110 | minimum distance between settlements |
 | | `weight_water`, `weight_fertility`, `weight_coast`, `weight_defense`, `weight_resources` | 1, 1, 0.6, 0.35, 0.4 | site score weights |
+| | `settlement_edge_cells` | 0 | no settlement within this many cells of the map edge (0 to 64; 0 places them anywhere, as 0.1.0 did). Added in 0.2.0 |
 | Roads | `roads_enabled` | true | |
 | | `road_detour_factor` | 1.7 | add a shortcut when the network route is this many times the straight line |
 | | `road_slope_cost`, `road_river_cost` | 30, 8 | routing penalties |
@@ -63,22 +64,24 @@ Methods: `cell_km() -> float`, `duplicate_for_size(new_width: int) -> WorldKitPa
 aspect, another resolution; the copy owns its own biome table), `resolved_biome_table() -> WorldKitBiomeTable`,
 `validate() -> PackedStringArray` (empty when the params can be generated; otherwise one line per problem:
 a side below 1, more than `MAX_CELLS` cells, `map_width_km` not above 0, more than `MAX_SETTLEMENTS`
-settlements).
+settlements, a negative `settlement_edge_cells`).
 
 Constants: `MAX_CELLS = 16777216` (2^24, for example 4096 x 4096: cell indices are packed into 24 bits of
 the sort keys) and `MAX_SETTLEMENTS = 65535` (settlement indices are packed into 16 bits by the roads stage).
-The inspector caps `width` and `height` at 2048; grids above 1024 x 1024 have not been run.
+The inspector caps `width` and `height` at 2048. Seed 7 has been generated at 2048 x 2048 (156 s, 347 MB of
+layers) and 4096 x 4096 (515 s, 1.39 GB of layers, 2.46 GB peak static memory) in the debug editor binary;
+see VERIFICATION.md, "Wave 3".
 
 ## WorldKitGenerator (RefCounted)
 
 | Member | |
 |---|---|
-| `generate(params) -> WorldKitData` | runs every stage. Touches no scene tree and no global random state, so it may run on a worker `Thread`. Returns null after one `push_error` when `params` is null or `params.validate()` reports a problem |
+| `generate(params) -> WorldKitData` | runs every stage. Touches no scene tree and no global random state, so it may run on a worker `Thread`. Returns null after one `push_error` when `params` is null, `params.validate()` reports a problem or `stop_after` names no stage |
 | `generate_from_elevation(params, elevation: PackedFloat32Array, uplift := PackedFloat32Array()) -> WorldKitData` | your own terrain (metres, `width * height` values); the noise stage is skipped, erosion and every later stage run. `uplift` (0..1) marks mountain belts for the resource stage. Returns null after one `push_error` for invalid params or an array of the wrong size |
 | `static elevation_from_image(image: Image, params, min_m: float, max_m: float) -> PackedFloat32Array` | grayscale image to metres, resized to the params' grid. Returns an empty array after one `push_error` for a null or empty image or invalid params |
 | `signal stage_completed(stage: StringName, msec: float)` | after each stage, on the thread that runs `generate` |
 | `const STAGES` | `heightmap, erosion, climate, hydrology, biomes, resources, settlements, roads` |
-| `stop_after: StringName` | stop after this stage (later layers stay empty) |
+| `stop_after: StringName` | stop after this stage (later layers stay empty). A name that is not in `STAGES` makes `generate` and `generate_from_elevation` return null after one `push_error` (0.1.0 ran every stage) |
 | `hash_stages: bool` | SHA-256 after each stage (default true) |
 
 ## WorldKitData (RefCounted)
@@ -204,5 +207,6 @@ Each stage is `static func run(world: WorldKitData) -> void` on `WorldKitHeightm
 
 With the plugin enabled (Project Settings > Plugins > Ronin WorldKit), the inspector of any
 `WorldKitParams` resource shows a preview: a 160-cell copy of the world generated on a worker thread, its
-shaded relief or biomes, and a one-line summary. It refreshes 0.6 s after an edit. Starting the editor with
+shaded relief or biomes, and a one-line summary. It refreshes once, 0.6 s after the last of a burst of
+edits (checked by `tests/live_checks.gd` with a stand-in for the inspector). Starting the editor with
 `-- --worldkit-inspect=res://path/to/params.tres` opens that resource in the inspector.

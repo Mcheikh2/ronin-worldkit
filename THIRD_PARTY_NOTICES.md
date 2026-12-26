@@ -4,6 +4,9 @@ Ronin WorldKit itself is MIT-licensed (see [LICENSE](LICENSE)). This file lists 
 repository that was made by someone else. Versions and licences below were read from each package's own
 `package.json` and `LICENSE` file on 2026-12-25, not typed from memory.
 
+The addon folder carries its own licence (`addons/ronin_worldkit/LICENSE`) and, since 0.2.0, its own notices
+file (`addons/ronin_worldkit/THIRD_PARTY_NOTICES.md`), so a game that copies only that folder keeps both.
+
 ## The addon (`addons/ronin_worldkit/`)
 
 The addon contains no third-party code, fonts or images. It calls only Godot's built-in classes

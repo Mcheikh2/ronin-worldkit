@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 0.1.x | yes (the only release line so far) |
+| 0.2.x | yes (the current release line) |
+| 0.1.x | no: 0.2.0 replaces it (see `CHANGELOG.md`, "Migration from 0.1.0") |
 
 ## What the addon does that matters for security
 
@@ -21,7 +22,7 @@ Two things are worth knowing:
   a file is loaded. The generator refuses params that `WorldKitParams.validate()` rejects (a side below 1,
   more than 16,777,216 cells, a map width that is not above 0 km, more than 65,535 settlements): it pushes
   one error and returns null. Within that limit a grid can still be far larger than you need, and large
-  grids cost memory and time (a 4096 x 4096 grid is accepted but has never been run).
+  grids cost memory and time (a 4096 x 4096 grid took 515 s and peaked at 2.46 GB of static memory, once).
 * **Generation time grows with the grid.** A 1024 x 1024 world takes about 17 s and 87 MB of layers on a
   desktop CPU (see [docs/BENCHMARKS.md](docs/BENCHMARKS.md)). If players can choose sizes in your game,
   clamp them, and generate on a worker thread so the game stays responsive.

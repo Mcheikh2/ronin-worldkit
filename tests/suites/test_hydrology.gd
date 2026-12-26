@@ -368,3 +368,14 @@ func test_no_rivers_on_dry_lake_beds() -> void:
 			if rv.mouth != WorldKitData.Mouth.SINK:
 				bad_mouth += 1
 	check_eq(bad_mouth, 0, "rivers that run onto a salt flat and do not end there as SINK (of %d)" % onto_flat)
+
+
+# Wave 3: the naming sort key kept the river index in 20 bits, so past 1,048,575 rivers an index ran
+# into the discharge bits and the wrong river was named. A world that size cannot be generated in a test
+# (it needs over a million river mouths), so the key itself is checked at indices past 20 bits.
+func test_river_name_key_keeps_large_indices() -> void:
+	for river: int in [0, 5, (1 << 20) - 1, 1 << 20, (1 << 20) + 5, (1 << 24) - 1]:
+		check_eq(WorldKitHydrology._river_of(WorldKitHydrology._name_key(123.45, river)), river, "index %d round-trips" % river)
+	check(WorldKitHydrology._name_key(1.0, (1 << 24) - 1) < WorldKitHydrology._name_key(1.01, 0), "a larger discharge sorts after any index")
+	check(WorldKitHydrology._name_key(1.0e7, 0) > 0 and WorldKitHydrology._name_key(1.0e9, (1 << 24) - 1) > 0, "the largest key stays positive in 64 bits")
+	check(WorldKitHydrology._name_key(5.0, 3) < WorldKitHydrology._name_key(5.0, 4), "equal discharges sort by index")

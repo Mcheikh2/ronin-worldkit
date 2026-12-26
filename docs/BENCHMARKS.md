@@ -33,9 +33,8 @@ Machine and build:
 | CPU | AMD Ryzen 9 7900X 12-Core Processor (24 logical cores); the generator uses one |
 | Threads | one; stages are single-threaded by design |
 
-Not measured: release export templates (not installed on this machine, see [DECISIONS.md](DECISIONS.md)),
-other CPUs, Linux, macOS, mobile, the Forward+ renderer. GDScript in a release export may run faster than
-in the debug editor binary; how much faster was not measured.
+Not measured: other CPUs, Linux, macOS, mobile, the Forward+ renderer. A release export was measured in
+wave 3; see "Release export and larger grids" below.
 
 ## Results
 
@@ -85,6 +84,50 @@ Per size, from the same run:
 * A 512 world is about 4 s in this debug build, so generate on a worker thread (the demo and the editor
   preview do) or at load time behind a progress screen, not during a frame.
 
+## Release export and larger grids (wave 3, 2026-12-26)
+
+The same `tests/benchmark.gd`, run on 2026-12-26 while other agents were building on the machine, so every
+number here is slower than the table above and noisier (the debug run's three 512 worlds took 5.1, 8.1 and
+8.0 s). Read the release and debug columns against each other, not against the 2026-12-25 run.
+
+From the repository root, with the studio's tools (`$RONIN_ROOT/tools`; plain `godot` works the same way
+outside the studio):
+
+```sh
+# release export of this project (export_presets.cfg, preset "Windows Desktop")
+bash "$RONIN_ROOT/tools/godot-export.sh" . "Windows Desktop" <scratch>/ronin-worldkit.exe release
+GODOT=<scratch>/ronin-worldkit.exe RONIN_GODOT_HOME=<scratch>/home bash "$RONIN_ROOT/tools/godot-iso.sh" \
+  --headless -s res://tests/benchmark.gd -- --sizes=512,1024 --repeats=3 --seed=7
+# the debug editor binary, right after
+bash "$RONIN_ROOT/tools/godot-iso.sh" --headless --path . -s res://tests/benchmark.gd -- --sizes=512,1024 --repeats=3 --seed=7
+# larger grids, debug editor binary, one run each
+bash "$RONIN_ROOT/tools/godot-iso.sh" --headless --path . -s res://tests/benchmark.gd -- --sizes=2048 --repeats=1 --seed=7
+bash "$RONIN_ROOT/tools/godot-iso.sh" --headless --path . -s res://tests/benchmark.gd -- --sizes=4096 --repeats=1 --seed=7
+```
+
+| Grid | Build | Wall, minimum of 3 | Wall, median of 3 | World hash |
+|---|---|---|---|---|
+| 512 x 512 | release export | 4,002 ms | 4,511 ms | `e81672de322730a7` |
+| 512 x 512 | debug editor binary | 5,099 ms | 7,978 ms | `e81672de322730a7` |
+| 1024 x 1024 | release export | 19,270 ms | 19,880 ms | `89bbed536f203508` |
+| 1024 x 1024 | debug editor binary | 21,254 ms | 27,278 ms | `89bbed536f203508` |
+
+* The release export took 22 % less time at 512 and 9 % less at 1024 (minimums); with three runs on a busy
+  machine, read this as "somewhat faster", not as a ratio. The world hashes are the same in both builds and
+  the same as the 2026-12-25 run, so the release build computes the same worlds.
+* A release build does not track static memory: `OS.get_static_memory_peak_usage()` returns 0 there.
+
+| Grid | Cells | Stages total | Wall | Largest stage | Layers | Peak static memory | World hash |
+|---|---|---|---|---|---|---|---|
+| 2048 x 2048 | 4,194,304 | 153,718 ms | 155,753 ms | erosion 75,312 ms | 346.8 MB | 633 MB | `28fb2f9745867b7c` |
+| 4096 x 4096 | 16,777,216 | 510,354 ms | 515,327 ms | erosion 244,099 ms | 1,387.1 MB | 2,459 MB | `09e0482ed5875ac8` |
+
+* About 37 µs per cell at 2048 and 30 µs at 4096, against 16 µs at the smaller sizes on 2026-12-25. These
+  runs shared the machine with other builds, so they do not tell how much of the difference comes from the
+  grid size itself (larger arrays fit the CPU caches less well) and how much from the load.
+* The 4096 world has 101 lakes (32 closed), 368 rivers, 36 settlements and 47 roads; the 2048 world 91
+  lakes (19 closed), 319 rivers, 36 settlements and 46 roads. Land share 0.423 at both, as at 256 to 1024.
+
 ## Other timings observed (not benchmarks)
 
 These were read once from the programs' own output while making the screenshots and examples; they were not
@@ -99,3 +142,4 @@ repeated and include whatever else the machine was doing.
 | `examples/minimal_generate.gd --preset=island_realm` (screenshot 12) | 384 x 384 island; stage times heightmap 374, erosion 857, climate 231, hydrology 178, biomes 18, resources 164, settlements 305, roads 27 ms | about 2.2 s of stages |
 | Test suite (screenshot 09) | 64 tests in 11 suites | 9.7 s |
 | Test suite after the review fixes (`tests/last-run.txt`, screenshot review-tests-termshot, 2026-12-25) | 68 tests in 11 suites | 10.0 s |
+| Test suite, wave 3 (screenshot 15-tests-wave3-termshot, 2026-12-26, busy machine) | 72 tests: 71 in 11 suites and 1 live check | 19.0 s (16.4 s in a release export) |

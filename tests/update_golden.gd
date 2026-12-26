@@ -22,6 +22,8 @@ func _initialize() -> void:
 		var w: WorldKitData = WorldKitGenerator.new().generate(p)
 		var entry: Dictionary = c.duplicate()
 		entry["world_hash"] = w.world_hash
+		# The world name is not part of the hash (0.1.0 worlds keep their hashes); it is checked on its own.
+		entry["world_name"] = w.name
 		entry["stage_hashes"] = {}
 		for k: Variant in w.stage_hashes.keys():
 			entry["stage_hashes"][String(k)] = w.stage_hashes[k]

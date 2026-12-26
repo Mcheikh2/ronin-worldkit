@@ -9,7 +9,8 @@ extends Node
 ##
 ## Export PNG writes to --export-dir (default res://output/tour, ignored by git and by the importer), never to
 ## user://, so a run leaves nothing outside the project folder.
-## Added by the independent review of 2026-12-25, which found these inputs untested.
+## Added by the independent review of 2026-12-25, which found these inputs untested. Wave 3 added step 8: the
+## mouse over a land cell, a river cell and the sea, and off the map, checked against the status line's text.
 
 const SurveyPlateScene := preload("res://demo/survey_plate.tscn")
 const SurveyPlate := preload("res://demo/survey_plate.gd")
@@ -120,8 +121,50 @@ func _run() -> void:
 	await _until_world(n)
 	_check(_demo.world.world_hash == hash_before, "clicking GENERATE again gives the same world (%s)" % hash_before.left(12))
 
+	# 8. The mouse over the map writes the cell's readout in the status line; off the map it goes back.
+	var w8: WorldKitData = _demo.world
+	var hovered: Array[int] = []
+	plate.cell_hovered.connect(func(i: int) -> void: hovered.append(i))
+	var picks: Dictionary = {"land": -1, "river": -1, "sea": -1}
+	for i in w8.cell_count():
+		var x: int = i % w8.width
+		var y: int = i / w8.width
+		if x < 3 or y < 3 or x >= w8.width - 3 or y >= w8.height - 3:
+			continue
+		var kind: String = "sea" if w8.ocean[i] == 1 else ("river" if w8.water[i] == WorldKitData.Water.RIVER else ("land" if w8.water[i] == WorldKitData.Water.LAND else ""))
+		if kind != "" and int(picks[kind]) < 0:
+			picks[kind] = i
+	for kind: String in ["land", "river", "sea"]:
+		var cell: int = picks[kind]
+		if cell < 0:
+			_check(false, "hover: the world has a %s cell away from the edge" % kind)
+			continue
+		_demo._hover_cell(cell)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var shown: String = _demo._status.text
+		_check(not hovered.is_empty() and hovered.back() == cell and shown == _readout(w8, cell),
+			"hover over a %s cell (%d): the status line reads \"%s\"" % [kind, cell, shown])
+	var off: Vector2 = plate.get_global_transform_with_canvas() * (plate.map_rect.position - Vector2(4, 4))
+	await _motion(off, 0)
+	await get_tree().process_frame
+	_check(not hovered.is_empty() and hovered.back() == -1 and _demo._status.text == _demo._status_base,
+		"moving off the map puts back the status line (\"%s\")" % _demo._status.text)
+
 	print("[tour] %d passed, %d failed" % [_passed, _failed])
 	get_tree().quit(_failed)
+
+
+## The status line the demo should show for `i`, written out from the world's own layers (the format of
+## SurveyPlate._on_cell_hovered).
+func _readout(w: WorldKitData, i: int) -> String:
+	var lat: float = w.latitude_of_row(i / w.width)
+	var text: String = "%.1f°%s  ·  %s  ·  %d m" % [absf(lat), "N" if lat >= 0.0 else "S", w.biome_at(i).display_name, int(round(w.elevation[i]))]
+	if w.ocean[i] == 0:
+		text += "  ·  %.1f °C  ·  %d mm/yr" % [w.temperature[i], int(w.precipitation[i])]
+		if w.water[i] == WorldKitData.Water.RIVER:
+			text += "  ·  river %.0f m³/s" % w.discharge[i]
+	return text
 
 
 func _slider(key: String) -> float:

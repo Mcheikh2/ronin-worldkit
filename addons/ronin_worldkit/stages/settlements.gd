@@ -107,8 +107,14 @@ static func run(world: WorldKitData) -> void:
 	var landmass: PackedInt32Array = WorldKitGridOps.label_components(dry, w, h, false, sizes)
 
 	var keys := PackedInt64Array()
+	var edge: int = p.settlement_edge_cells
 	for i in n:
 		if score[i] > 0.02:
+			if edge > 0:
+				var x: int = i % w
+				var y: int = i / w
+				if x < edge or y < edge or x >= w - edge or y >= h - edge:
+					continue
 			keys.append(WorldKitGridOps.score_key(score[i], i))
 	keys.sort()
 	var picked: PackedInt32Array = WorldKitGridOps.pick_spaced(keys, w, h, p.settlement_spacing_km / cell_km, p.settlement_count)

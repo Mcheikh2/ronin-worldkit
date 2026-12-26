@@ -9,6 +9,9 @@ extends RefCounted
 ## costs O(1) and allocates nothing. Every pushed cell is raised to at least its parent's filled height plus
 ## epsilon, so each land cell has a strictly lower receiver and drains to the ocean, the map edge or a lake,
 ## whatever the order inside a bucket. The pop order is a topological order (receivers before donors).
+## A bucket is popped last in, first out, so inside one bucket a cell can pass a slightly higher surface to
+## its neighbours than an exact Priority-Flood would. tests/measure_fill.gd compares the two: on four worlds
+## the filled surface was at most 0.09 m higher (never lower), and 0 or 1 cell changed between wet and dry.
 
 const BUCKETS: int = 65536
 ## Minimum rise of the filled surface per cell across flats and depressions (metres).
@@ -554,14 +557,30 @@ static func _name_features(world: WorldKitData) -> void:
 		if rv.mouth == WorldKitData.Mouth.CONFLUENCE:
 			continue
 		var mouth_q: float = rv.discharge[rv.discharge.size() - 1]
-		keys.append((int(clampf(mouth_q, 0.0, 1.0e7) * 100.0) << 20) | i)
+		keys.append(_name_key(mouth_q, i))
 	keys.sort()
 	var named: int = 0
 	for k in range(keys.size() - 1, -1, -1):
 		if named >= 10:
 			break
-		var rv: WorldKitData.River = world.rivers[int(keys[k] & 0xFFFFF)]
+		var rv: WorldKitData.River = world.rivers[_river_of(keys[k])]
 		rv.name = WorldKitNames.unique(tongue, rng, used)
 		named += 1
 	for lake in world.lakes:
 		lake.name = WorldKitNames.unique(tongue, rng, used)
+
+
+# Sort key of a river for naming: its mouth discharge in hundredths of m³/s (at most 1e9, 30 bits) above
+# the river's index. The index takes 24 bits, enough for any river of a grid WorldKitParams accepts
+# (MAX_CELLS = 2^24 cells). Until 0.2.0 it took 20 bits, so past 1,048,575 rivers an index ran into the
+# discharge bits and the wrong river got a name. The order is (discharge, index) either way, so worlds
+# below that size name the same rivers.
+const _NAME_KEY_RIVER_BITS: int = 24
+
+
+static func _name_key(mouth_q: float, river: int) -> int:
+	return (int(clampf(mouth_q, 0.0, 1.0e7) * 100.0) << _NAME_KEY_RIVER_BITS) | river
+
+
+static func _river_of(key: int) -> int:
+	return key & ((1 << _NAME_KEY_RIVER_BITS) - 1)

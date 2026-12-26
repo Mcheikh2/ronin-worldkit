@@ -114,6 +114,10 @@ enum WindMode {
 @export_range(0.0, 3.0, 0.05) var weight_coast: float = 0.6
 @export_range(0.0, 3.0, 0.05) var weight_defense: float = 0.35
 @export_range(0.0, 3.0, 0.05) var weight_resources: float = 0.4
+## No settlement within this many cells of the map's edge, so a map drawn to its frame shows every town
+## whole. 0 (the default) places them anywhere, exactly as WorldKit 0.1.0 did: existing worlds keep their
+## settlements, roads and hashes. Added in 0.2.0.
+@export_range(0, 64) var settlement_edge_cells: int = 0
 
 @export_group("Roads")
 @export var roads_enabled: bool = true
@@ -148,6 +152,8 @@ func validate() -> PackedStringArray:
 		errors.append("map_width_km must be positive (got %s)" % str(map_width_km))
 	if settlement_count > MAX_SETTLEMENTS:
 		errors.append("settlement_count must be at most %d (got %d)" % [MAX_SETTLEMENTS, settlement_count])
+	if settlement_edge_cells < 0:
+		errors.append("settlement_edge_cells must be 0 or more (got %d)" % settlement_edge_cells)
 	return errors
 
 

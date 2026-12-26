@@ -174,3 +174,51 @@ export; an addon is used from source anyway. `builds/ronin-worldkit/` has `ronin
 (the `addons/ronin_worldkit/` folder) and `ronin-worldkit-source.zip` (`git archive` of the final
 commit), with LICENSE, THIRD_PARTY_NOTICES.md, `SHA256SUMS.txt` and `BUILD.txt`. The font packages
 that were there (`fonts-src`) were downloads, not builds, and were removed.
+
+## Wave 3 (2026-12-26)
+
+**D30. The release is 0.2.0, and it changes no world.** Every rebuilt package gets a new version
+(studio decision D-026); `stop_after` now refuses unknown names and `WorldKitParams` has a new property,
+which a minor version says before 1.0. Every golden hash, the benchmark hashes at 512 and 1024 and the
+world names are those of the review commit `904b17c`, so a game that copied that commit keeps its worlds.
+
+**D31. An unknown `stop_after` is refused.** 0.1.0 ran every stage when the name was a typo
+(`&"climat"`), which hid the mistake and cost the full generation time. `generate()` and
+`generate_from_elevation()` now push one error that lists the stage names and return null, like invalid
+params. An empty name still runs everything.
+
+**D32. The river-name key keeps 24 bits for the river's index.** 20 bits ran into the discharge bits
+past 1,048,575 rivers; 24 bits cover any grid `validate()` accepts (2^24 cells). The discharge part
+still fits (at most 1e9 in 30 bits, shifted by 24, below 2^55), and the order (discharge, then index)
+is unchanged, so no world below that size names other rivers.
+
+**D33. `settlement_edge_cells` is opt-in, default 0.** Keeping towns off the frame changes which sites
+win, so it cannot be the default without changing every world under every regenerating save. A game
+that draws its map to the frame sets it for new games.
+
+**D34. The bucket-queue fill is kept and measured, not replaced.** `tests/measure_fill.gd` compares it
+with an exact Priority-Flood on four worlds: the filled surface was at most 0.09 m higher, never lower,
+and 0 or 1 cell per world changed between wet and dry. An exact heap would change worlds for
+differences of centimetres; the limitation is documented in the README and in `hydrology.gd`.
+
+**D35. The world name is pinned beside the hash, not inside it.** Adding the name to `world_hash` would
+change every hash, including those games compare; the golden file records each case's name and the
+determinism test checks it.
+
+**D36. The live checks run after the suites, in the same process.** The inspector preview's refresh
+needs frames (a Timer and a worker thread polled from `_process`), which the suites never let pass. The
+runner adds `tests/live_checks.gd` to the tree after the suites and waits up to 90 s for it; a stand-in
+with the inspector's `property_edited` signal plays the editor's part.
+
+**D37. The Windows export preset is committed (studio decision D-029)** and used to run the suite and
+the benchmark in a release export. It excludes the scratch folders and the manifest.
+
+**D38. docs/ADOPTION.md is a step-by-step guide for the seven games of wave 3.** Written from reading
+each game's code at a named commit, with measured generation times at their grid sizes
+(`tests/measure_game_sizes.gd`). Its first rule is the save rule: a game that regenerates its world from
+the seed (Empires) must record the generator in its saves before it switches.
+
+**D39. Reports are written only outside an exported build.** In a release export `res://` is the exported
+pack, and a write to `res://tests/last-run.txt` or `res://docs/benchmark-last-run.txt` lands in the working
+folder instead: a run of the exported suite from the repository folder replaced the committed report.
+`tests/run_tests.gd` and `tests/benchmark.gd` now only print when `OS.has_feature("template")`.

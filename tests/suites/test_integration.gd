@@ -253,3 +253,20 @@ func test_invalid_params_are_refused() -> void:
 	check(WorldKitGenerator.new().generate_from_elevation(small, heights) == null, "generate_from_elevation() returns null for a heightmap of the wrong size")
 	expect_error("elevation_from_image needs a non-empty Image")
 	check(WorldKitGenerator.elevation_from_image(Image.new(), small, 0.0, 100.0).is_empty(), "elevation_from_image() returns nothing for an empty image")
+
+
+# Wave 3: a stop_after that names no stage (a typo) ran every stage without a word.
+func test_unknown_stop_after_is_refused() -> void:
+	var gen := WorldKitGenerator.new()
+	gen.stop_after = &"climat"
+	expect_error("stop_after 'climat' is not a stage")
+	check(gen.generate(Fixtures.params_default()) == null, "generate refuses an unknown stop_after")
+	gen.stop_after = &"roadz"
+	expect_error("stop_after 'roadz' is not a stage")
+	var p: WorldKitParams = Fixtures.params_synthetic(32, 32)
+	var flat := PackedFloat32Array()
+	flat.resize(32 * 32)
+	flat.fill(100.0)
+	check(gen.generate_from_elevation(p, flat) == null, "generate_from_elevation refuses it too")
+	gen.stop_after = &""
+	check(gen.generate(Fixtures.params_synthetic(32, 32)) != null, "empty stop_after runs everything")

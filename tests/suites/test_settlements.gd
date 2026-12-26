@@ -129,3 +129,35 @@ func test_coast_weight_draws_harbours() -> void:
 				coastal += 1
 		counts.append(coastal)
 	check(counts[1] > counts[0], "weight_coast 3 gives more harbours than 0 (%d vs %d)" % [counts[1], counts[0]])
+
+
+# Wave 3: settlements could sit on the outermost cells, where a map drawn to its frame cuts the town's
+# symbol (the demo's city at the edge). settlement_edge_cells keeps them off the border; its default (0)
+# keeps every 0.1.0 world, which the golden hashes in test_determinism check.
+func test_edge_margin_keeps_settlements_off_the_border() -> void:
+	# Seed 7 on the default 160 x 120 grid puts two settlements within 4 cells of the edge (checked below).
+	var bp: WorldKitParams = Fixtures.params_default()
+	bp.world_seed = 7
+	var base: WorldKitData = WorldKitGenerator.new().generate(bp)
+	check(_near_edge(base, 4) > 0, "precondition: the fixture world has settlements within 4 cells of the edge (got %d)" % _near_edge(base, 4))
+	var p: WorldKitParams = base.params.duplicate() as WorldKitParams
+	p.settlement_edge_cells = 4
+	var w: WorldKitData = WorldKitGenerator.new().generate(p)
+	if not check(w != null, "generated with a margin of 4 cells"):
+		return
+	check_eq(_near_edge(w, 4), 0, "settlements within 4 cells of the edge")
+	check_eq(w.settlements.size(), base.settlements.size(), "as many settlements as without the margin")
+	check_eq(w.stage_hashes[&"resources"], base.stage_hashes[&"resources"], "the stages before settlements are unchanged")
+	var bad := WorldKitParams.new()
+	bad.settlement_edge_cells = -1
+	check(not bad.validate().is_empty(), "a negative margin is refused by validate()")
+
+
+func _near_edge(w: WorldKitData, cells: int) -> int:
+	var n: int = 0
+	for s in w.settlements:
+		var x: int = s.cell % w.width
+		var y: int = s.cell / w.width
+		if x < cells or y < cells or x >= w.width - cells or y >= w.height - cells:
+			n += 1
+	return n

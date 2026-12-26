@@ -22,14 +22,16 @@ const STAGES: Array[StringName] = [&"heightmap", &"erosion", &"climate", &"hydro
 
 ## Compute SHA-256 hashes after each stage (cheap; turn off only when profiling the stages themselves).
 var hash_stages: bool = true
-## Stop after this stage (empty = run everything). Useful for previews and tests.
+## Stop after this stage (empty = run everything). Useful for previews and tests. A name that is not in
+## [constant STAGES] makes `generate` refuse, after a `push_error` (until 0.2.0 it ran every stage silently).
 var stop_after: StringName = &""
 
 
 ## Generates a complete world from params. Returns null, after a `push_error` that names the problem, when
-## `params` is null or `params.validate()` reports a problem (for example a zero-sized grid read from a file).
+## `params` is null or `params.validate()` reports a problem (for example a zero-sized grid read from a file),
+## or when [member stop_after] names no stage.
 func generate(params: WorldKitParams) -> WorldKitData:
-	if not _check_params(params):
+	if not _check_params(params) or not _check_stop_after():
 		return null
 	var world := _new_world(params)
 	_stage(world, &"heightmap")
@@ -39,9 +41,10 @@ func generate(params: WorldKitParams) -> WorldKitData:
 ## Generates a world on top of your own terrain: `elevation` holds width * height values in metres relative
 ## to sea level (row-major, row 0 = north). The heightmap noise is skipped; erosion and every later stage run.
 ## `uplift` (optional, 0..1 per cell) marks mountain belts for the resource stage.
-## Returns null, after a `push_error`, for invalid params or when `elevation` has the wrong size.
+## Returns null, after a `push_error`, for invalid params, an unknown [member stop_after] or when `elevation`
+## has the wrong size.
 func generate_from_elevation(params: WorldKitParams, elevation: PackedFloat32Array, uplift := PackedFloat32Array()) -> WorldKitData:
-	if not _check_params(params):
+	if not _check_params(params) or not _check_stop_after():
 		return null
 	if elevation.size() != params.width * params.height:
 		push_error("WorldKit: generate_from_elevation needs width * height = %d elevation values, got %d" % [
@@ -89,6 +92,16 @@ static func _check_params(params: WorldKitParams) -> bool:
 	if errors.is_empty():
 		return true
 	push_error("WorldKit: invalid params: " + "; ".join(errors))
+	return false
+
+
+func _check_stop_after() -> bool:
+	if stop_after == &"" or STAGES.has(stop_after):
+		return true
+	var names := PackedStringArray()
+	for s in STAGES:
+		names.append(String(s))
+	push_error("WorldKit: stop_after '%s' is not a stage (use one of %s, or leave it empty)" % [stop_after, ", ".join(names)])
 	return false
 
 

@@ -15,7 +15,8 @@
         "settlements": "0e212dcd5f60f822212e9c51d9af8e7a4b5910f02f39124945be9717d2377d1e"
       },
       "width": 160,
-      "world_hash": "39416237092cec2defd8aa1a9eddf31bdad6156d127c4e2d5af10effde142e25"
+      "world_hash": "39416237092cec2defd8aa1a9eddf31bdad6156d127c4e2d5af10effde142e25",
+      "world_name": "Shaerdgraeth"
     },
     {
       "height": 128,
@@ -32,7 +33,8 @@
         "settlements": "eaa9de6a87b2180a4804d4524e9e2d83b07a7401b01e4aac98cb95e4835ce085"
       },
       "width": 128,
-      "world_hash": "8eca303352174b3c25c5515287d82e3d037c930ba2b8b7d5a09ab35e56aa9506"
+      "world_hash": "8eca303352174b3c25c5515287d82e3d037c930ba2b8b7d5a09ab35e56aa9506",
+      "world_name": "Peidrobei"
     },
     {
       "height": 96,
@@ -49,7 +51,8 @@
         "settlements": "447f92e5a613e882feac2e0aa358d96a038b5bc4c45f87b58b3b6dc3acd83564"
       },
       "width": 144,
-      "world_hash": "d03ec80010ffe8ad6366b56a51f37fd216106c1840da418ddbc959cc987bc627"
+      "world_hash": "d03ec80010ffe8ad6366b56a51f37fd216106c1840da418ddbc959cc987bc627",
+      "world_name": "Jaetraya"
     }
   ],
   "godot": "4.5.1-stable (official)",

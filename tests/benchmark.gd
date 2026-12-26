@@ -95,10 +95,13 @@ func _initialize() -> void:
 		_out("Land/sea agreement %d vs %d: %.2f %%; land share %.3f vs %.3f; lakes %d vs %d; rivers %d vs %d" % [
 			keys[0], keys[k], 100.0 * _agreement(a, b), a.summary()["land_fraction"], b.summary()["land_fraction"],
 			a.lakes.size(), b.lakes.size(), a.rivers.size(), b.rivers.size()])
-	var f := FileAccess.open("res://docs/benchmark-last-run.txt", FileAccess.WRITE)
-	if f != null:
-		f.store_string("\n".join(_lines) + "\n")
-		f.close()
+	# Not in an exported build: there a write to res:// lands in the working folder (the repository, when run
+	# from it) and would replace the committed run.
+	if not OS.has_feature("template"):
+		var f := FileAccess.open("res://docs/benchmark-last-run.txt", FileAccess.WRITE)
+		if f != null:
+			f.store_string("\n".join(_lines) + "\n")
+			f.close()
 	quit(0)
 
 
