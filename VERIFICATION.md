@@ -481,3 +481,18 @@ was left running. Two Godot processes seen running on the machine during this pa
 (`tools/month_costs.gd` of another project) and were not touched. No server was started and no port used.
 The scratch folders `.wave3/` and `tests/out/` (two probe scripts of the first session) are deleted at the end;
 every number above that came from them is copied here.
+
+### Release files (`../../builds/ronin-worldkit/`, 0.2.0)
+
+| Check | Result |
+|---|---|
+| `sha256sum -c SHA256SUMS.txt` | every file OK |
+| built from the final commit | `BUILD.txt` names `c908866`, the wave-3 release commit; both `git archive` commands, run again into a scratch folder, give byte-identical archives |
+| `ronin-worldkit-0.2.0-addon.zip` unzipped into an empty project (`config_version=5`, one-thread import), then `--import` with a new Godot home | exit 0, no error lines, 18 global classes registered; `addons/ronin_worldkit/` holds 45 files, `LICENSE` and `THIRD_PARTY_NOTICES.md` among them |
+| `ronin-worldkit-0.2.0-source.zip` unzipped into an empty folder (192 files), then `--import` and the tests with a new Godot home | import exit 0, no error lines; tests exit 0: **72 passed, 0 failed, 0 skipped in 22.8 s** |
+
+SHA-256: `ronin-worldkit-0.2.0-addon.zip` `8cf8c23ab3564b3b302bb66205db50c167a4de691fd0e3c37efdb60a8cf18a5b`, `ronin-worldkit-0.2.0-source.zip` `d652982aa21f91b3c44d03454ac29ea5b5119c1a3347affa88e061d1a5997e24`.
+
+This subsection and the manifest's build block are committed on top of `c908866`. That commit changes records
+only, so the release files stay those of `c908866`: the source archive does not contain this subsection, and
+the addon archive holds only `addons/ronin_worldkit/`, which the commit does not touch.

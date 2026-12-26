@@ -66,9 +66,9 @@
   "build": {
     "ran": true,
     "ok": true,
-    "command": "git archive --format=zip -o ../../builds/ronin-worldkit/ronin-worldkit-addon.zip HEAD addons/ronin_worldkit and git archive --format=zip --prefix=ronin-worldkit/ -o ../../builds/ronin-worldkit/ronin-worldkit-source.zip HEAD (archives of the final commit; an addon has no build step and no export was attempted, as export templates are not installed; see builds/ronin-worldkit/BUILD.txt)",
-    "artifact": "builds/ronin-worldkit/ronin-worldkit-addon.zip (also ronin-worldkit-source.zip)",
-    "date": "2026-12-25"
+    "command": "git archive --format=zip -o ../../builds/ronin-worldkit/ronin-worldkit-0.2.0-addon.zip HEAD addons/ronin_worldkit and git archive --format=zip --prefix=ronin-worldkit/ -o ../../builds/ronin-worldkit/ronin-worldkit-0.2.0-source.zip HEAD (archives of commit c908866; a GDScript addon has no compile step; the test suite also ran in a Windows release export made with tools/godot-export.sh, which is not shipped; see builds/ronin-worldkit/BUILD.txt)",
+    "artifact": "builds/ronin-worldkit/ronin-worldkit-0.2.0-addon.zip (also ronin-worldkit-0.2.0-source.zip)",
+    "date": "2026-12-26"
   },
   "tests": {
     "ran": true,
